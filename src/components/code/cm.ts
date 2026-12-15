@@ -56,7 +56,10 @@ export const jsonTheme: Extension = EditorView.theme(
     },
     '.cm-error-line': { backgroundColor: 'rgba(220,38,38,.08)' },
     '.cm-error-token': { backgroundColor: 'rgba(220,38,38,.28)', borderBottom: '2px solid var(--err)', borderRadius: '2px' },
+    // Keep CodeMirror's floating layers below app chrome (side panel z-30) and
+    // modal overlays (z-40+). CodeMirror's base theme uses z-index 300/500.
     '.cm-tooltip': {
+      zIndex: 30,
       backgroundColor: 'var(--surface-2)',
       color: 'var(--fg)',
       border: '1px solid var(--line-strong)',
@@ -69,7 +72,7 @@ export const jsonTheme: Extension = EditorView.theme(
     '.cm-tooltip-autocomplete ul li': { padding: '4px 10px', display: 'flex', gap: '10px', alignItems: 'center' },
     '.cm-completionLabel': { fontFamily: 'var(--font-mono)' },
     '.cm-completionDetail': { color: 'var(--fg-subtle)', fontStyle: 'normal', fontSize: '11px', marginLeft: 'auto' },
-    '.cm-panels': { backgroundColor: 'var(--surface-2)', color: 'var(--fg)' },
+    '.cm-panels': { zIndex: 20, backgroundColor: 'var(--surface-2)', color: 'var(--fg)' },
     '.cm-panels-top .cm-panel': { borderBottom: '1px solid var(--line)' },
     '.cm-panels-bottom .cm-panel': { borderTop: '1px solid var(--line)' },
     '.cm-panel.cm-search': { padding: '8px 12px', fontSize: '13px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' },

@@ -252,6 +252,36 @@ test.describe('QA: tools, panels and data operations', () => {
     await expect(keyCells.first()).toHaveText('welcome');
   });
 
+  test('code search panel stays beneath open dialogs', async ({ page }) => {
+    await openApp(page);
+    const editor = page.locator('.cm-content');
+    await editor.click();
+    await page.keyboard.press('Control+f');
+    await expect(page.locator('.cm-panel.cm-search')).toBeVisible();
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Settings' });
+    await expect(dialog).toBeVisible();
+    const layers = await page.evaluate(() => {
+      const panel = document.querySelector('.cm-panels');
+      const portalLayers = [...document.querySelectorAll('body > *')]
+        .map((element) => getComputedStyle(element))
+        .filter((style) => style.position === 'fixed')
+        .map((style) => Number(style.zIndex))
+        .filter(Number.isFinite);
+      return {
+        panelZ: panel ? Number(getComputedStyle(panel).zIndex) : 300,
+        overlayZ: Math.max(0, ...portalLayers),
+      };
+    });
+    expect(layers.overlayZ).toBeGreaterThanOrEqual(40);
+    expect(layers.panelZ).toBeGreaterThanOrEqual(0);
+    expect(layers.panelZ).toBeLessThan(layers.overlayZ);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.cm-panel.cm-search')).toBeVisible();
+  });
+
   test('settings switches theme and persists without layout breakage', async ({ page }) => {
     await openApp(page);
     await page.getByRole('button', { name: 'Settings' }).click();

@@ -171,7 +171,11 @@ A full QA pass against the production build is documented in [`QA.md`](./QA.md).
 - **Menu accessibility:** open dropdown/context menus triggered an `aria-hidden` focusable-descendant audit; menus are now non-modal and menu-open Lighthouse is 100.
 - **Reduced motion:** added `prefers-reduced-motion` handling.
 
-Automated evidence after the fixes: **150/150 unit tests**, **73/73 Playwright tests** across Chromium/Firefox/WebKit + Pixel 7/iPhone 13 profiles, Lighthouse 100 Accessibility/Best Practices/SEO on Code/Tree/Form/Table and all audited dialogs. Residual findings (P3/Info) are listed in `QA.md`; no P0/P1/P2 issues are open.
+Follow-up from visual QA:
+
+- **Code search panel layering:** CodeMirror’s built-in search panel uses vendor z-index 300/500 and painted above Settings and Keyboard shortcuts dialogs while they were open. `.cm-panels` and `.cm-tooltip` are now capped below the side panel and modal layers (z-index 20/30); a Playwright regression test checks the layer order.
+
+Automated evidence after the fixes: **150/150 unit tests**, **76/76 Playwright tests** across Chromium/Firefox/WebKit + Pixel 7/iPhone 13 profiles, Lighthouse 100 Accessibility/Best Practices/SEO on Code/Tree/Form/Table and all audited dialogs. Residual findings (P3/Info) are listed in `QA.md`; no P0/P1/P2 issues are open.
 
 ## Open findings & limitations
 

@@ -78,7 +78,7 @@ Out of scope: cryptographic review, formal penetration testing, physical iOS/And
 | --- | --- |
 | TypeScript | Clean |
 | Unit tests | **150/150 passing** |
-| Playwright E2E (desktop + mobile profiles) | Chromium, Firefox, WebKit desktop + Pixel 7 and iPhone 13 profiles — **73/73 passing** across app, QA and mobile suites |
+| Playwright E2E (desktop + mobile profiles) | Chromium, Firefox, WebKit desktop + Pixel 7 and iPhone 13 profiles — **76/76 passing** across app, QA and mobile suites |
 | Playwright mobile/touch | Pixel 7 (Chromium) and iPhone 13 (WebKit): layout, coarse-pointer targets, long-press context menu, grip touch-drag |
 | Production build | Pass |
 | GitHub Actions CI | Green after the initial setup; QA fixes rerun in CI before deployment |
@@ -102,6 +102,7 @@ Reviewed at 1280×800 (light and dark) and 390×844 (iPhone 13 dark), plus dialo
 **Fixed during this QA pass**
 - Compare with only one document said “No differences”; now shows a guided “Choose a document to compare” empty state.
 - Added reduced-motion support for users who prefer it.
+- **Code search over dialogs (follow-up QA):** CodeMirror’s built-in search panel used vendor z-index 300/500, so it painted above the dimmed dialog overlay while Settings or Keyboard shortcuts was open. CodeMirror floating layers are now capped below app chrome and modal overlays; a regression test opens the panel, opens Settings, and verifies the layer order.
 
 ---
 
@@ -198,6 +199,7 @@ Physical iOS/Android hardware remains untested (see residual items). The WebKit 
 | QA-10 | Info | Security | No CSP; JS query engine needs `unsafe-eval` under strict CSP | Documented limitation |
 | QA-11 | Info | Performance | Lighthouse tooling in this environment does not produce a performance score | Measured real interactions manually (section 7) |
 | QA-12 | Info | Persistence | Undo snapshot history limited to documents ≤512 KB; physical tree-only pending edits persist after syncing | Documented limits in README |
+| QA-13 | Low | UI / Code search panel | CodeMirror search panel used vendor z-index 300/500, painting above Settings/Keyboard shortcuts dialogs while open | Fixed: `.cm-panels` z-index 20 and `.cm-tooltip` z-index 30, below side panel/modal layers; regression E2E added |
 
 No open P0, P1 or P2 defects.
 
@@ -207,7 +209,7 @@ No open P0, P1 or P2 defects.
 
 - [x] Typecheck and production build pass.
 - [x] 150/150 unit tests pass.
-- [x] 73/73 Playwright tests pass across Chromium, Firefox, WebKit and two mobile/touch profiles.
+- [x] 76/76 Playwright tests pass across Chromium, Firefox, WebKit and two mobile/touch profiles.
 - [x] All audited surfaces score 100 for Lighthouse Accessibility, Best Practices and SEO.
 - [x] No P0/P1/P2 defects open; fixes verified in the production build.
 - [x] Privacy review shows only first-party requests and no server-side storage.
