@@ -78,7 +78,7 @@ Out of scope: cryptographic review, formal penetration testing, physical iOS/And
 | --- | --- |
 | TypeScript | Clean |
 | Unit tests | **150/150 passing** |
-| Playwright desktop | Chromium, Firefox, WebKit — **73/73 total E2E passing** across app, QA and mobile suites |
+| Playwright E2E (desktop + mobile profiles) | Chromium, Firefox, WebKit desktop + Pixel 7 and iPhone 13 profiles — **73/73 passing** across app, QA and mobile suites |
 | Playwright mobile/touch | Pixel 7 (Chromium) and iPhone 13 (WebKit): layout, coarse-pointer targets, long-press context menu, grip touch-drag |
 | Production build | Pass |
 | GitHub Actions CI | Green after the initial setup; QA fixes rerun in CI before deployment |
