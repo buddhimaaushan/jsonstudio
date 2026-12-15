@@ -84,10 +84,10 @@ export function Toggle({ checked, onChange, disabled, label }: { checked: boolea
       disabled={disabled}
       aria-label={label}
       className={cn(
-        'relative h-5 w-9 shrink-0 rounded-full border border-transparent transition-colors focus-ring data-[state=checked]:bg-accent data-[state=unchecked]:bg-surface-3 data-[state=unchecked]:border-line-strong',
+        'flex h-6 w-11 shrink-0 items-center rounded-full border border-transparent transition-colors focus-ring data-[state=checked]:bg-accent data-[state=unchecked]:bg-surface-3 data-[state=unchecked]:border-line-strong',
       )}
     >
-      <Switch.Thumb className="block h-4 w-4 translate-x-0.5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-accent-fg" />
+      <Switch.Thumb className="block h-5 w-5 translate-x-0.5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-[22px] data-[state=checked]:bg-accent-fg" />
     </Switch.Root>
   );
 }

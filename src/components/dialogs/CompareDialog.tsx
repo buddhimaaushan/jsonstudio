@@ -210,6 +210,7 @@ export function CompareDialog() {
   }, [parts]);
   const identical = mode === 'structure' ? structResult !== null && structResult.rows.length === 0 : parts !== null && rows.length === 0;
   const hasResult = mode === 'structure' ? structResult !== null : parts !== null;
+  const noTarget = rightMode === 'document' && !docs.some((doc) => doc.id === rightId);
 
   const close = () => setDialog(null);
   const docOptions = docs.map((doc) => ({ value: doc.id, label: doc.name }));
@@ -321,6 +322,12 @@ export function CompareDialog() {
           <div className="flex flex-1 items-center justify-center gap-2 text-sm text-fg-muted">
             <Loader2 className="h-4 w-4 animate-spin text-accent" /> Comparing…
           </div>
+        ) : noTarget ? (
+          <EmptyState
+            icon={<Columns2 />}
+            title="Choose a document to compare"
+            description="Pick a second document in the right-hand selector, or switch to “Pasted text” and paste JSON."
+          />
         ) : identical ? (
           <EmptyState
             icon={<X />}

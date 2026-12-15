@@ -85,7 +85,7 @@ export function ActionMenu({
   onOpenChange?: (open: boolean) => void;
 }) {
   return (
-    <DropdownMenu.Root onOpenChange={onOpenChange}>
+    <DropdownMenu.Root onOpenChange={onOpenChange} modal={false}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -102,7 +102,7 @@ export function ActionMenu({
 
 export function RowContextMenu({ children, items }: { children: ReactNode; items: MenuItem[] }) {
   return (
-    <ContextMenu.Root>
+    <ContextMenu.Root modal={false}>
       <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Content className="z-50 min-w-[200px] rounded-lg border border-line bg-surface-2 p-1 shadow-panel animate-pop-in">

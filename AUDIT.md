@@ -160,6 +160,19 @@ Production-readiness pass before deploying, addressing every remaining polish it
 | Cross-browser E2E | Playwright projects added for desktop Chromium, Firefox and WebKit (1280×800), plus emulated Pixel 7 (Chromium mobile) and iPhone 13 (WebKit mobile) with `isMobile`/`hasTouch`. Mobile spec (`e2e/mobile.spec.ts`) asserts no horizontal overflow, `(pointer: coarse)` active, tree rows ≥ 40 px (44 px), enlarged toolbar buttons, long-press (pointerType touch) opening the Move up/down context menu, and grip touch-drag reordering with drop indicator. CI installs all three engines. | **28/28 E2E tests pass** across 5 projects: 8 desktop tests × 3 engines + 2 touch/mobile tests × 2 mobile projects. |
 | Deployment | Created a **Git-connected** Cloudflare Pages project `jsonstudio` with the clean subdomain **https://jsonstudio.pages.dev/** (source: `buddhimaaushan/jsonstudio`, production branch `main`, build `npm run build` → `dist`, `NODE_VERSION=22`). Earlier direct-upload project `json-studio` was only a staging step. `_headers` verified live (immutable asset cache, revalidated app shell, `nosniff`, referrer policy). Pushing to `main` now triggers both GitHub CI and a production Pages deployment. | Project API response confirmed `subdomain=jsonstudio.pages.dev`, source GitHub repo; live URL and automatic deployment verified. |
 
+## Eighth pass — full QA & UI/functionality audit
+
+A full QA pass against the production build is documented in [`QA.md`](./QA.md). Defects found and fixed in this pass:
+
+- **Form accessibility:** inputs/toggles lacked accessible names and several controls were below the 24 px touch-target minimum. Added explicit labels, larger switches/buttons/chips, and F2 key renaming; Form Lighthouse accessibility 0.90 → 100.
+- **Table keyboard access:** editable cells were mouse-only and had no accessible names. Cells are now keyboard-focusable buttons with names that include visible text; Enter/Space edits; table Lighthouse remains 100.
+- **Dialog labels:** Convert (0.94) and Share (0.94) textareas/inputs lacked labels; string-editor and go-to inputs were also tightened. All audited dialogs now 100.
+- **Compare guidance:** with only one document, Compare said “No differences”; it now explains how to choose/paste a second side.
+- **Menu accessibility:** open dropdown/context menus triggered an `aria-hidden` focusable-descendant audit; menus are now non-modal and menu-open Lighthouse is 100.
+- **Reduced motion:** added `prefers-reduced-motion` handling.
+
+Automated evidence after the fixes: **150/150 unit tests**, **73/73 Playwright tests** across Chromium/Firefox/WebKit + Pixel 7/iPhone 13 profiles, Lighthouse 100 Accessibility/Best Practices/SEO on Code/Tree/Form/Table and all audited dialogs. Residual findings (P3/Info) are listed in `QA.md`; no P0/P1/P2 issues are open.
+
 ## Open findings & limitations
 
 | # | Severity | Area | Finding | Recommendation |

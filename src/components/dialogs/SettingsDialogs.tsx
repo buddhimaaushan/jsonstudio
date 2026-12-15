@@ -201,7 +201,13 @@ export function ShareDialog() {
           <div className="flex h-24 items-center justify-center text-sm text-fg-muted">Compressing…</div>
         ) : (
           <>
-            <Input readOnly value={tooLong ? 'This document is too large for a share link – use Download instead.' : link} className="font-mono text-[11px]" onFocus={(event) => event.target.select()} />
+            <Input
+              readOnly
+              aria-label="Share link"
+              value={tooLong ? 'This document is too large for a share link — use Download instead.' : link}
+              className="font-mono text-[11px]"
+              onFocus={(event) => event.target.select()}
+            />
             <div className="flex items-center gap-2">
               <Badge tone={tooLong ? 'err' : 'accent'}>{formatBytes(link.length)}</Badge>
               <span className="text-[11px] text-fg-subtle">Links work best under 4 MB. Very long URLs may be truncated by some chat apps.</span>

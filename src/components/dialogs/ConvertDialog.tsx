@@ -142,7 +142,14 @@ export function ConvertDialog() {
         </div>
         {direction === 'export' ? (
           <div className="relative">
-            <Textarea readOnly value={output} rows={16} className="font-mono text-[12px] leading-relaxed" spellCheck={false} />
+            <Textarea
+              readOnly
+              aria-label={`Converted ${definition?.label ?? format} output`}
+              value={output}
+              rows={16}
+              className="font-mono text-[12px] leading-relaxed"
+              spellCheck={false}
+            />
             {busy && (
               <div className="absolute inset-0 flex items-center justify-center gap-2 rounded-lg bg-surface/70 text-xs text-fg-muted backdrop-blur-sm">
                 <Loader2 className="h-4 w-4 animate-spin text-accent" /> Converting…
@@ -154,6 +161,7 @@ export function ConvertDialog() {
             value={importText}
             onChange={(event) => setImportText(event.target.value)}
             rows={16}
+            aria-label={`Paste ${definition?.label ?? ''} to import`}
             placeholder={`Paste ${definition?.label ?? ''} here…`}
             className="font-mono text-[12px] leading-relaxed"
             spellCheck={false}

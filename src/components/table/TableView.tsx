@@ -392,6 +392,7 @@ function CellEditor({ model, node, onDone }: { model: TreeModel; node: TreeNode;
   return (
     <input
       autoFocus
+      aria-label="Cell value"
       value={text}
       onChange={(event) => {
         setText(event.target.value);
@@ -438,6 +439,7 @@ function TableCell({
     content = editing ? (
       <input
         autoFocus
+        aria-label="Property name"
         defaultValue={String(child.key)}
         onBlur={(event) => {
           model.renameKey(child, event.target.value.trim() || String(child.key));
@@ -478,14 +480,39 @@ function TableCell({
   }
 
   const editable = node ? !node.isContainer : column === KEY_COLUMN;
+  const editLabel = column === KEY_COLUMN ? 'Edit property name' : column === VALUE_COLUMN ? 'Edit value' : `Edit ${column}`;
+  const visibleValue = (value: unknown): string => {
+    if (value === null) return 'null';
+    if (typeof value === 'string') return value === '' ? '""' : value.slice(0, 120);
+    if (typeof value === 'object') return '';
+    return tokenText(value).slice(0, 120);
+  };
+  const cellText =
+    column === KEY_COLUMN
+      ? String(child.key)
+      : column === VALUE_COLUMN
+        ? visibleValue(child.value)
+        : node
+          ? visibleValue(node.value)
+          : '';
   return (
     <div
+      role={editable ? 'button' : undefined}
+      tabIndex={editable ? 0 : undefined}
+      aria-label={editable && !editing ? `${editLabel}: ${cellText}` : undefined}
       className={`flex min-w-[140px] flex-1 items-center overflow-hidden border-r border-line px-3 font-mono text-[13px] ${
-        editable ? 'cursor-text' : ''
+        editable ? 'cursor-text focus-ring' : ''
       } ${column === KEY_COLUMN ? 'font-sans' : ''}`}
       onClick={(event) => {
         event.stopPropagation();
         if (editable && !editing) onStartEdit();
+      }}
+      onKeyDown={(event) => {
+        if (!editable || editing) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onStartEdit();
+        }
       }}
       title={editable && !editing ? 'Click to edit' : undefined}
     >

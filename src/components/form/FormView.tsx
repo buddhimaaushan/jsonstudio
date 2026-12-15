@@ -13,7 +13,7 @@ import { Button } from '../ui/Button';
 import { Toggle, Spinner } from '../ui/Controls';
 
 const actionButton =
-  'rounded p-1 text-fg-subtle opacity-0 transition-opacity hover:bg-surface-3 hover:text-fg group-hover:opacity-100 [&>svg]:h-3.5 [&>svg]:w-3.5';
+  'inline-flex h-6 w-6 items-center justify-center rounded text-fg-subtle opacity-0 transition-opacity hover:bg-surface-3 hover:text-fg group-hover:opacity-100 [&>svg]:h-3.5 [&>svg]:w-3.5';
 const inputClass =
   'h-8 w-full rounded-lg border border-line bg-bg px-2.5 text-sm text-fg transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30';
 
@@ -71,7 +71,7 @@ function KeyInput({ model, node, onDone }: { model: TreeModel; node: TreeNode; o
   );
 }
 
-function PrimitiveField({ model, node }: { model: TreeModel; node: TreeNode }) {
+function PrimitiveField({ model, node, label }: { model: TreeModel; node: TreeNode; label: string }) {
   switch (node.type) {
     case 'string': {
       const text = node.value as string;
@@ -81,6 +81,7 @@ function PrimitiveField({ model, node }: { model: TreeModel; node: TreeNode }) {
             defaultValue={text}
             key={`${node.id}:${model.editVersion}`}
             rows={3}
+            aria-label={label}
             onBlur={(event) => model.setValue(node, event.target.value)}
             className={`${inputClass} resize-y py-1.5 font-mono text-[13px] leading-relaxed`}
           />
@@ -90,6 +91,7 @@ function PrimitiveField({ model, node }: { model: TreeModel; node: TreeNode }) {
         <input
           key={`${node.id}:${model.editVersion}`}
           defaultValue={text}
+          aria-label={label}
           onBlur={(event) => model.setValue(node, event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') (event.target as HTMLInputElement).blur();
@@ -105,6 +107,7 @@ function PrimitiveField({ model, node }: { model: TreeModel; node: TreeNode }) {
           key={`${node.id}:${model.editVersion}`}
           type={typeof node.value === 'number' ? 'number' : 'text'}
           defaultValue={isRawNumber(node.value) ? node.value.raw : String(node.value)}
+          aria-label={label}
           onBlur={(event) => {
             const parsed = parseNumericText(event.target.value);
             if (parsed !== null) model.setValue(node, parsed);
@@ -117,7 +120,7 @@ function PrimitiveField({ model, node }: { model: TreeModel; node: TreeNode }) {
         />
       );
     case 'boolean':
-      return <Toggle checked={node.value as boolean} onChange={(checked) => model.setValue(node, checked)} label="boolean" />;
+      return <Toggle checked={node.value as boolean} onChange={(checked) => model.setValue(node, checked)} label={label || 'boolean'} />;
     default:
       return (
         <span className="flex items-center gap-2 text-sm text-fg-subtle">
@@ -127,7 +130,7 @@ function PrimitiveField({ model, node }: { model: TreeModel; node: TreeNode }) {
             <button
               key={type}
               type="button"
-              className="rounded-md border border-line px-2 py-0.5 text-[11px] text-fg-muted hover:border-accent hover:text-accent"
+              className="inline-flex min-h-6 items-center rounded-md border border-line px-2 py-0.5 text-[11px] text-fg-muted hover:border-accent hover:text-accent"
               onClick={() => model.setValue(node, defaultValueForType(type))}
             >
               {type}
@@ -169,14 +172,21 @@ export const FormNode = memo(function FormNode({
             <button
               type="button"
               onDoubleClick={() => edit?.begin(node.id)}
-              className="w-fit rounded px-0.5 text-left text-xs font-medium text-fg-muted hover:text-fg focus-ring"
-              title="Double-click to rename"
+              onKeyDown={(event) => {
+                if (event.key === 'F2') {
+                  event.preventDefault();
+                  edit?.begin(node.id);
+                }
+              }}
+              aria-keyshortcuts="F2"
+              className="flex min-h-6 w-fit items-center rounded px-0.5 text-left text-xs font-medium text-fg-muted hover:text-fg focus-ring"
+              title="Double-click or press F2 to rename"
             >
               {label}
             </button>
           )
         )}
-        <PrimitiveField model={model} node={node} />
+        <PrimitiveField model={model} node={node} label={hideLabel ? `Item ${label}` : label} />
       </div>
     );
   }
@@ -199,7 +209,7 @@ export const FormNode = memo(function FormNode({
           type="button"
           onClick={toggle}
           aria-label={open ? 'Collapse' : 'Expand'}
-          className="flex h-5 w-5 items-center justify-center rounded text-fg-subtle hover:bg-surface-hover hover:text-fg focus-ring"
+          className="flex h-6 w-6 items-center justify-center rounded text-fg-subtle hover:bg-surface-hover hover:text-fg focus-ring"
         >
           <ChevronRight className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-90' : ''}`} />
         </button>
@@ -213,8 +223,15 @@ export const FormNode = memo(function FormNode({
               event.stopPropagation();
               if (!isRoot) edit?.begin(node.id);
             }}
-            title={!isRoot ? 'Double-click to rename' : undefined}
-            className="rounded-md px-1 py-0.5 text-left font-medium text-fg hover:bg-surface-hover focus-ring"
+            onKeyDown={(event) => {
+              if (event.key === 'F2' && !isRoot) {
+                event.preventDefault();
+                edit?.begin(node.id);
+              }
+            }}
+            aria-keyshortcuts={!isRoot ? 'F2' : undefined}
+            title={!isRoot ? 'Double-click or press F2 to rename' : undefined}
+            className="inline-flex min-h-6 items-center rounded-md px-1 py-0.5 text-left font-medium text-fg hover:bg-surface-hover focus-ring"
           >
             {hideLabel ? <span className="j-bracket">{node.isArray ? 'Array' : 'Object'}</span> : <span>{isRoot ? (node.isArray ? 'Array' : 'Object') : label}</span>}
           </button>
@@ -224,7 +241,7 @@ export const FormNode = memo(function FormNode({
         </span>
       </div>
       {!open && (
-        <button type="button" className="text-xs text-accent hover:underline" onClick={toggle}>
+        <button type="button" className="inline-flex min-h-6 items-center text-xs text-accent hover:underline" onClick={toggle}>
           expand
         </button>
       )}
@@ -271,7 +288,11 @@ export const FormNode = memo(function FormNode({
               );
             })}
             {shown < node.childCount && (
-              <button type="button" className="self-start text-xs text-accent hover:underline" onClick={() => model.showMore(node, Math.min(200, node.childCount - shown))}>
+              <button
+                type="button"
+                className="inline-flex min-h-6 items-center self-start text-xs text-accent hover:underline"
+                onClick={() => model.showMore(node, Math.min(200, node.childCount - shown))}
+              >
                 Show {Math.min(200, node.childCount - shown)} more of {formatCount(node.childCount - shown)}
               </button>
             )}
@@ -297,7 +318,11 @@ export const FormNode = memo(function FormNode({
               );
             })}
             {shown < node.childCount && (
-              <button type="button" className="self-start text-xs text-accent hover:underline" onClick={() => model.showMore(node, Math.min(200, node.childCount - shown))}>
+              <button
+                type="button"
+                className="inline-flex min-h-6 items-center self-start text-xs text-accent hover:underline"
+                onClick={() => model.showMore(node, Math.min(200, node.childCount - shown))}
+              >
                 Show {Math.min(200, node.childCount - shown)} more of {formatCount(node.childCount - shown)}
               </button>
             )}

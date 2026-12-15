@@ -58,6 +58,7 @@ export function StringEditorDialog() {
     >
       <Textarea
         ref={ref}
+        aria-label="Edit string value"
         value={value}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
@@ -112,6 +113,7 @@ export function GoToDialog() {
       <div className="flex items-center gap-2">
         <Input
           autoFocus
+          aria-label="Line and column"
           value={target}
           onChange={(event) => setTarget(event.target.value)}
           onKeyDown={(event) => {
