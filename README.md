@@ -4,7 +4,7 @@ A fast, beautiful, **100% client-side** JSON workspace – an alternative to jso
 
 ![views](https://img.shields.io/badge/views-code%20%C2%B7%20tree%20%C2%B7%20form%20%C2%B7%20table-818cf8) ![size](https://img.shields.io/badge/deploy-static%20%C2%B7%20free-4ade80)
 
-**Live:** https://json-studio-c8s.pages.dev/
+**Live:** https://jsonstudio.pages.dev/
 
 ## Features
 
@@ -78,10 +78,10 @@ Option B – CLI:
 
 ```bash
 npm run build
-npx wrangler pages deploy dist --project-name json-studio --branch main
+npx wrangler pages deploy dist --project-name jsonstudio --branch main
 ```
 
-The project is already deployed to Cloudflare Pages at https://json-studio-c8s.pages.dev/ (direct upload). Connecting a Git repository in the dashboard enables automatic deployments on push.
+The project is connected to **GitHub** (`buddhimaaushan/jsonstudio`) in Cloudflare Pages: every push to `main` builds and deploys automatically to https://jsonstudio.pages.dev/. The Cloudflare build settings are `npm run build` → `dist` with `NODE_VERSION=22`.
 
 `wrangler.jsonc` and `public/_headers` are included: hashed assets get a one-year immutable cache and the app shell is always revalidated.
 
