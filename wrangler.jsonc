@@ -1,0 +1,10 @@
+// Cloudflare Pages configuration.
+// Deploy with:  npx wrangler pages deploy dist
+// (or connect the repository in the Cloudflare dashboard with build command `npm run build`
+//  and output directory `dist`).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "json-studio",
+  "compatibility_date": "2026-12-01",
+  "pages_build_output_dir": "./dist"
+}

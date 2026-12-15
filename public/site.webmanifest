@@ -1,0 +1,17 @@
+{
+  "name": "JSON Studio",
+  "short_name": "JSON Studio",
+  "description": "A fast, beautiful, fully client-side JSON editor with code, tree, form and table views.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
