@@ -207,8 +207,8 @@ export const FormNode = memo(function FormNode({
   };
 
   const header = (
-    <div className="group flex items-center gap-2">
-      <div className="flex items-center gap-1.5">
+    <div className="group flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <button
           type="button"
           onClick={toggle}
@@ -235,9 +235,13 @@ export const FormNode = memo(function FormNode({
             }}
             aria-keyshortcuts={!isRoot ? 'F2' : undefined}
             title={!isRoot ? 'Double-click or press F2 to rename' : undefined}
-            className="inline-flex min-h-6 items-center rounded-md px-1 py-0.5 text-left font-medium text-fg hover:bg-surface-hover focus-ring"
+            className="inline-flex min-h-6 min-w-0 max-w-full items-center rounded-md px-1 py-0.5 text-left font-medium text-fg hover:bg-surface-hover focus-ring"
           >
-            {hideLabel ? <span className="j-bracket">{node.isArray ? 'Array' : 'Object'}</span> : <span>{isRoot ? (node.isArray ? 'Array' : 'Object') : label}</span>}
+            {hideLabel ? (
+              <span className="j-bracket truncate">{node.isArray ? 'Array' : 'Object'}</span>
+            ) : (
+              <span className="truncate">{isRoot ? (node.isArray ? 'Array' : 'Object') : label}</span>
+            )}
           </button>
         )}
         <span className="rounded bg-surface-3 px-1.5 text-[11px] font-normal text-fg-muted tabular">
@@ -274,7 +278,7 @@ export const FormNode = memo(function FormNode({
                   <div className="min-w-[110px] flex-1">
                     <FormNode model={model} node={child} version={version} label={String(index)} depth={depth + 1} hideLabel />
                   </div>
-                  <span className="form-row-actions ml-auto mt-1.5 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                  <span className="form-row-actions pointer-events-none ml-auto mt-1.5 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
                     <button type="button" className={actionButton} aria-label="Move up" disabled={index === 0} onClick={() => model.move(child, node, index - 1)}>
                       <ArrowUp />
                     </button>
@@ -310,7 +314,7 @@ export const FormNode = memo(function FormNode({
                   <div className="min-w-[110px] flex-1">
                     <FormNode model={model} node={child} version={version} label={String(child.key)} depth={depth + 1} />
                   </div>
-                  <span className="form-row-actions ml-auto mt-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                  <span className="form-row-actions pointer-events-none ml-auto mt-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
                     <button type="button" className={actionButton} aria-label="Duplicate" onClick={() => model.duplicate([child])}>
                       <CopyPlus />
                     </button>

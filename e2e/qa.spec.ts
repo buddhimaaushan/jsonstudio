@@ -501,7 +501,7 @@ test.describe('QA: tools, panels and data operations', () => {
     await expect(page.getByText('Valid JSON')).toBeVisible();
     await switchView(page, 'Form');
     await expect(page.locator('div.mx-auto.max-w-4xl')).toBeVisible();
-    const expand = page.getByRole('button', { name: 'Expand' });
+    const expand = page.getByRole('button', { name: 'Expand', exact: true });
     for (let index = 0; index < 8; index++) {
       if ((await expand.count()) === 0) break;
       await expand.last().click();

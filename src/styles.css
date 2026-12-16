@@ -589,6 +589,10 @@ button:disabled {
     opacity: 1 !important;
   }
 
+  .form-row-actions {
+    pointer-events: auto !important;
+  }
+
   .form-row-actions button {
     height: 28px;
     width: 28px;
