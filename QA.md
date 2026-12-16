@@ -156,7 +156,7 @@ Lighthouse Accessibility / Best Practices / SEO scores on the deployed build aft
 | Empty workspace / empty document / invalid document | 100 | — |
 
 **Accessibility improvements in QA cycle 2**
-- Added `aria-label="Search in document"` to the Tree search button (its text label was hidden below `md`).
+- Tree search button now includes screen-reader-only text “Search in document” so the icon-only phone button has a name while desktop keeps its visible text in the accessible name.
 - Row action buttons in Form/Table now have focus rings and reveal on keyboard focus within the row; focus is not lost behind `opacity:0`.
 - Document tabs use roving `tabIndex`, ArrowLeft/ArrowRight switching/focus, F2 rename, and focus-visible close controls.
 - Table nested-value drill buttons now have contextual names (`Open skills`, `Open 0.tags`, etc.) and 24px minimum height; empty-cell add buttons are 24px and focus-visible.
@@ -259,7 +259,7 @@ Physical iOS/Android hardware was not available. Mobile coverage uses Playwright
 | QA-26 | Low | Table accessibility | RawNumber/raw-decimal cells exposed an empty accessible label (`typeof object` branch); nested drill buttons had only `[ n ]` names | `isRawNumber` handled first in label builder; contextual `Open …` drill labels; `min-h-6` |
 | QA-27 | Low | Table mobile | Footer helper text clipped hard at 320px | Truncating flex item with ellipsis |
 | QA-28 | Low | Tree mobile | Expand/Collapse/Add/Search toolbar overlapped the root row on phones | Toolbar/search bar become static flow children below `sm`, in a dedicated row above the tree; geometry regression |
-| QA-29 | Low | Tree accessibility | Search button had no accessible name below `md` (text hidden, icon only) | Added `aria-label="Search in document"` |
+| QA-29 | Low | Tree accessibility | Search button had no accessible name below `md` (text hidden, icon only) | Added screen-reader-only “Search in document” text inside the button (keeps visible text matching accessible name on desktop) |
 | QA-30 | Low | Tabs | Document tabs were not keyboard-focusable/navigable; inactive close button hidden on coarse pointers; tab close target was 20px | Roving tab index, ArrowLeft/Right, F2 rename, focus-visible close, 24px target, coarse-pointer X for dirty active tab; keyboard + touch E2E |
 | QA-31 | Low | Share dialog | “Share…” remained enabled for links over the 4 MB soft limit (Copy/Preview disabled) | Disabled when `tooLong` or no link |
 | QA-32 | Low | Touch targets | CodeMirror search buttons (~20–28px) and labels were below comfortable touch size; share row/buttons needed wrap | Coarse-pointer min-height 32px for CM search controls; wrapping share actions; 320px E2E check |

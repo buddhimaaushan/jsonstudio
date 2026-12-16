@@ -503,9 +503,9 @@ export function TreeView({ docId }: { docId: string }) {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            aria-label="Search in document"
             className="toolbar-search flex h-7 items-center gap-2 rounded-md px-2 text-xs text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus-ring"
           >
+            <span className="sr-only">Search in document </span>
             <Search className="h-3.5 w-3.5" />
             <span className="hidden md:inline">Search</span>
             <span className="kbd hidden md:inline-flex">Ctrl F</span>
