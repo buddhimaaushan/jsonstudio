@@ -492,4 +492,132 @@ test.describe('QA: tools, panels and data operations', () => {
     }
     await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
   });
+
+  test('form view collapses deeply nested documents and expands without overflow or crash', async ({ page }) => {
+    await openApp(page);
+    let deep = '{"leaf":true}';
+    for (let index = 0; index < 18; index++) deep = `{"level${18 - index}":[${deep},{"note":"nested"}]}`;
+    await replaceDocument(page, deep);
+    await expect(page.getByText('Valid JSON')).toBeVisible();
+    await switchView(page, 'Form');
+    await expect(page.locator('div.mx-auto.max-w-4xl')).toBeVisible();
+    const expand = page.getByRole('button', { name: 'Expand' });
+    for (let index = 0; index < 8; index++) {
+      if ((await expand.count()) === 0) break;
+      await expand.last().click();
+      await page.waitForTimeout(80);
+    }
+    const layout = await page.evaluate(() => {
+      const scroller = document.querySelector('div.min-h-0.min-w-0.flex-1.overflow-auto');
+      return {
+        pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+        scrollerOverflow: scroller ? scroller.scrollWidth - scroller.clientWidth : 0,
+        inputs: document.querySelectorAll('input, textarea').length,
+      };
+    });
+    expect(layout.pageOverflow).toBeLessThanOrEqual(1);
+    expect(layout.scrollerOverflow).toBeLessThanOrEqual(1);
+    expect(layout.inputs).toBeGreaterThan(0);
+  });
+
+  test('XML converter turns @_ keys into attributes and back', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('menuitem', { name: /Convert/ }).click();
+    let dialog = page.getByRole('dialog', { name: 'Convert a document' });
+    await dialog.getByRole('button', { name: /^Import$/ }).click();
+    await dialog.getByRole('button', { name: 'YAML', exact: true }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'XML', exact: true }).click();
+    await dialog.locator('textarea').fill('<root id="7"><name>QA</name><item>1</item><item>2</item></root>');
+    await dialog.getByRole('button', { name: 'Import as new document' }).click();
+    await expect(page.getByText('Valid JSON')).toBeVisible();
+    await expect(page.locator('.cm-content')).toContainText('"@_id": 7');
+
+    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('menuitem', { name: /Convert/ }).click();
+    dialog = page.getByRole('dialog', { name: 'Convert a document' });
+    await dialog.getByRole('button', { name: /^Export$/ }).click();
+    await expect(dialog.locator('textarea')).toHaveValue(/<root id="7">/);
+    await expect(dialog.locator('textarea')).not.toHaveValue(/<@_id>/);
+    await expect(dialog.locator('textarea')).toHaveValue(/<item>1<\/item>\s*<item>2<\/item>/);
+  });
+
+  test('command palette traps keyboard focus and restores it on Escape', async ({ page }) => {
+    await openApp(page);
+    const editor = page.locator('.cm-content');
+    await editor.click();
+    await page.keyboard.press('Control+k');
+    const input = page.getByPlaceholder('Type a command…');
+    await expect(input).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    const inside = await page.evaluate(() => {
+      const palette = document.querySelector('[role="dialog"][aria-label="Command palette"]');
+      const active = document.activeElement as HTMLElement | null;
+      return Boolean(active && palette && palette.contains(active) && active.tagName === 'BUTTON');
+    });
+    expect(inside).toBe(true);
+    await page.keyboard.press('Tab');
+    await expect(input).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Escape');
+    await expect(input).toHaveCount(0);
+    await expect(editor).toBeFocused();
+  });
+
+  test('format and minify shortcuts work outside Code view; Ctrl+F opens Tree search from Form/Table', async ({ page }) => {
+    await openApp(page);
+    // Table: Ctrl+F switches to Tree and opens document search
+    await page.keyboard.press('Control+Alt+4');
+    await expect(page.locator('[role=button][aria-label^="Edit value:"]').first()).toBeVisible();
+    await page.locator('[role=button][aria-label^="Edit value:"]').first().focus();
+    await page.keyboard.press('Control+f');
+    await expect(page.getByPlaceholder('Search in document…')).toBeVisible();
+    await expect(page.locator('[role=tree]')).toBeVisible();
+    await page.getByRole('button', { name: 'Close search' }).click();
+
+    // Form: Ctrl+F switches to Tree as well
+    await page.keyboard.press('Control+Alt+3');
+    await expect(page.getByRole('textbox', { name: 'welcome' })).toBeVisible();
+    await page.evaluate(() => document.body.focus());
+    await page.keyboard.press('Control+f');
+    await expect(page.getByPlaceholder('Search in document…')).toBeVisible();
+    await page.getByRole('button', { name: 'Close search' }).click();
+
+    // Minify from Form view (document stays in Form; Code shows one line)
+    await page.keyboard.press('Control+Alt+3');
+    await expect(page.getByRole('textbox', { name: 'welcome' })).toBeVisible();
+    await page.evaluate(() => document.body.focus());
+    await page.keyboard.press('Shift+Alt+m');
+    await expect(page.getByText('Document minified')).toBeVisible();
+    await page.keyboard.press('Control+Alt+1');
+    await expect(page.locator('.cm-line')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(page.locator('.cm-line')).toHaveCount(21);
+
+    // Format from Tree view
+    await page.keyboard.press('Control+Alt+2');
+    await expect(page.locator('[role=tree]')).toBeVisible();
+    await page.locator('[role=tree]').focus();
+    await page.keyboard.press('Control+Enter');
+    await expect(page.getByText('Document formatted')).toBeVisible();
+    await page.keyboard.press('Control+Alt+1');
+    const formattedLines = (await page.locator('.cm-content').innerText()).trim().split('\n').length;
+    expect(formattedLines).toBeGreaterThan(10);
+    await expect(page.locator('.cm-content')).toContainText('"welcome": "JSON Studio"');
+  });
+
+  test('opening a YAML URL converts it and names the tab .json', async ({ page }) => {
+    await page.route(/qa-feed\.yaml/, (route) => route.fulfill({ status: 200, contentType: 'text/yaml', headers: { 'access-control-allow-origin': '*' }, body: 'name: Remote QA\nitems:\n  - one\n  - two\n' }));
+    await openApp(page);
+    await page.getByRole('button', { name: 'Open document' }).click();
+    await page.getByRole('menuitem', { name: /Open from URL/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Open a document' });
+    await dialog.locator('input[placeholder="https://api.example.com/data.json"]').fill(new URL('/qa-feed.yaml?token=1', page.url()).toString());
+    await dialog.getByRole('button', { name: 'Open', exact: true }).click();
+    await expect(page.getByText('Valid JSON')).toBeVisible();
+    const tabs = page.locator('div[role=tablist] > div[role=tab]');
+    await expect(tabs.filter({ hasText: 'qa-feed.json' })).toBeVisible();
+    await expect(tabs.filter({ hasText: 'qa-feed.yaml.json' })).toHaveCount(0);
+    await expect(page.locator('.cm-content')).toContainText('"name": "Remote QA"');
+  });
 });

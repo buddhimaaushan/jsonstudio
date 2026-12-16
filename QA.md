@@ -4,7 +4,7 @@
 **Production URL:** https://jsonstudio.pages.dev/  
 **Repository:** https://github.com/buddhimaaushan/jsonstudio  
 **Build under test:** `main` with this QA cycle's fixes (production `vite build`)<br>
-**QA cycles:** 2026-12-15 (initial full QA) and 2026-12-16 (regression, responsive, touch and functionality audit)<br>
+**QA cycles:** 2026-12-15 (initial full QA); 2026-12-16 cycle 2 (regression, responsive, touch and functionality audit); 2026-12-16 cycle 3 (deep-dive edge-case, large-document, conversion and keyboard audit)<br>
 **Verdict:** **Pass for production.** No open P0/P1/P2 defects. Residual P3 / informational items are listed in section 11.
 
 ---
@@ -33,13 +33,14 @@ Out of scope: cryptographic review, formal penetration testing, physical iOS/And
 | Phase | Activity | Result |
 | --- | --- | --- |
 | 1. Static & dependencies | `npm run typecheck`, `npm run build`, `npm audit --omit=dev --audit-level=high` | Clean; 0 vulnerabilities |
-| 2. Automated regression | Unit tests, E2E on Chromium/Firefox/WebKit desktop + Pixel 7 (Chromium) and iPhone 13 (WebKit) mobile/touch profiles | **150/150 unit**, **106/106 Playwright** |
+| 2. Automated regression | Unit tests, E2E on Chromium/Firefox/WebKit desktop + Pixel 7 (Chromium) and iPhone 13 (WebKit) mobile/touch profiles | **150/150 unit**, **121/121 Playwright** |
 | 3. Live & privacy | Live asset/version check, network request log, response headers, share-link hash handling, local storage review, script-injection strings | First-party only; safe |
 | 4. Responsive visual audit | Geometry/overflow scan and screenshot review at 320×568, 360×740, 390×844, 640×800, 768×1024, 1024×768, 1280×800, 1440×900 (light/dark; every view, panels, dialogs, menus) | Layout defects found and fixed (QA-14–QA-19, QA-26–QA-30) |
 | 5. Functional deep-dive | Scripted/exploratory flows for tabs, views, tools, search, queries, schema, compare, converters, open (file/URL/paste/samples), analyzer, share, clipboard, settings, close/reload | Pass |
 | 6. Accessibility | Lighthouse on all views, panels and dialogs; keyboard traversal of Form/Table actions and document tabs; focus/opacity checks; touch target sizes | All audited surfaces 100 |
 | 7. Performance | Cold load, generated ~6.9 MB document open/view switches, 100k-record sample, 20.2 MB analyzer run | Pass; see section 7 |
-| 8. Fix & regression | Every defect fixed, regression tests added, docs updated, CI + Cloudflare deployment verified | Complete |
+| 8. Cycle 3 deep-dive | Tree/Form/Table edge operations, multi-select/copy/paste/sort, deep nesting, XML/CSV/TOML/YAML/JSON5/TSV/query-string round-trips, huge (>32 MB) document fallback, background duplicate scan, drag/drop, share preview/raw links, all keyboard shortcuts, command-palette focus trap, 320px/landscape/mobile panels | 6 new defects fixed; all checks pass |
+| 9. Fix & regression | Every defect fixed, regression tests added, docs updated, CI + Cloudflare deployment verified | Complete |
 
 ### Test environments
 
@@ -55,15 +56,15 @@ Out of scope: cryptographic review, formal penetration testing, physical iOS/And
 | --- | --- |
 | TypeScript | Clean (`tsc --noEmit`) |
 | Unit tests | **150/150 passing** (10 files) |
-| Playwright desktop | **32 tests × 3 engines = 96/96**: app 8 + QA 24 per engine |
+| Playwright desktop | **37 tests × 3 engines = 111/111**: app 8 + QA 29 per engine |
 | Playwright mobile/touch | **5 tests × 2 profiles = 10/10** (Pixel 7 / iPhone 13) |
-| **Total Playwright** | **106/106 passing** |
+| **Total Playwright** | **121/121 passing** |
 | Production build | Pass |
 | Dependency audit | `npm audit --omit=dev`: 0 vulnerabilities |
 | GitHub Actions CI | Green on `main` after each push (typecheck, unit, build, all 5 Playwright projects) |
 | Cloudflare Pages | Git-connected project `jsonstudio`, auto-deploy from `main`, live at `jsonstudio.pages.dev` |
 
-E2E coverage includes: welcome views and split view, unified undo across views, persisted undo after reload, labelled Minify undo, lossless numbers, analyzer duplicates/report/open-in-editor/URL analysis, schema draft-2020-12, full converters, paste/file/URL open, share links, downloads, invalid/empty docs, query engines, tree search/filter/replace, table edit/sort/apply/undo/scan-all, form editing/array operations, close confirmation/close all, session persistence, keyboard tabs, and the regression tests listed in section 10.
+E2E coverage includes: welcome views and split view, unified undo across views, persisted undo after reload, labelled Minify undo, lossless numbers, analyzer duplicates/report/open-in-editor/URL analysis, schema draft-2020-12, full converters including XML attribute round-trips, paste/file/URL/YAML-URL open, share links, downloads, invalid/empty docs, query engines, tree search/filter/replace, table edit/sort/apply/undo/scan-all, form editing/array/deep-nesting operations, close confirmation/close all, session persistence, keyboard tabs, command-palette focus trap, global format/minify/search shortcuts, 320px dialogs, and the regression tests listed in section 10.
 
 ---
 
@@ -74,24 +75,28 @@ E2E coverage includes: welcome views and split view, unified undo across views, 
 | Documents & tabs | Welcome, open sample/second document, new empty document, duplicate, rename (double-click/F2), close/middle-click/context, close others/all, close confirmation, disable confirmation, session restore with multiple docs/rename/active tab | Pass |
 | Document tabs keyboard | Roving tabindex, ArrowLeft/ArrowRight switch and focus, F2 rename, focus-visible close button, coarse-pointer close visibility | Pass (QA-30) |
 | Code view | Load/edit, syntax errors, format/minify/sort/escape/unescape, search panel replace-all + undo, repair, line wrap/numbers, font size, share-link/content restore | Pass |
-| Tree view | Browse, expand/collapse, inline key/value edit, Insert, type conversion, delete, duplicate, copy/cut/paste, drag reorder, touch long-press and grip drag, copy JSONPath/JSON Pointer, mobile toolbar/search | Pass (QA-15, QA-28, QA-29) |
-| Form view | Field labels, string/number/boolean/null conversion, add property, duplicate/remove, array reorder/remove, touch-visible actions, 320–390 layout, F2 rename | Pass (QA-14, QA-16) |
-| Table view | Virtualization, column inference, scan-all 20,005 rows, view sort + Apply order + undo, exact numeric sort, cell edit, add property/item, delete/undo, nested drill-down/breadcrumb, accessible names | Pass (QA-26, QA-27) |
+| Tree view | Browse, expand/collapse, inline key/value edit, Insert, type conversion, multi-select Shift+Arrow + delete/undo, Alt+Arrow reorder, context Sort by key/value, copy/paste with unique key, drag reorder, touch long-press and grip drag, copy JSONPath/JSON Pointer, mobile toolbar/search | Pass (QA-15, QA-28, QA-29) |
+| Form view | Field labels, string/number/boolean/null conversion, add property, duplicate/remove, array reorder/remove, touch-visible actions, 320–390 layout, F2 rename; deep nesting auto-collapses after 3 levels, wraps action rows and caps indentation; manual expansion stays contained | Pass (QA-14, QA-16, QA-33) |
+| Table view | Virtualization, column inference, scan-all 20,005 rows, view sort + Apply order + undo, exact numeric sort, primitive/mixed arrays, boolean toggle edit, missing nested-column add, cell edit, add property/item, delete/undo, nested drill-down/breadcrumb, accessible names | Pass (QA-26, QA-27) |
 | Split view | Toggle, code + tree, secondary mode switch (Form), resize separator, shared undo/sync, close split | Pass |
 | Formatting & tools | Format, Minify, sort A→Z/Z→A, Escape/Unescape Unicode, escape/unescape JSON string, Base64, URL encode/decode, Stringify/Parse; undo steps; lossless numbers preserved | Pass |
 | Format on unsaved tree edits | Tree edit → Minify/Format label and undo restores pre-format edit, second undo restores model edit | Pass (verified in exploratory script) |
 | Duplicate documents | Unsaved Tree edit copied via serialization before duplication | Pass (QA-20) |
 | Search / filter | Tree search/replace-all + undo, regex error display, filter read-only, clearing filter, CodeMirror search/replace, mobile tree search responsive | Pass (QA-15, QA-29) |
-| Query panel | JSONPath default/explicit + path reveal in Tree, JMESPath, JavaScript, invalid query error, open result as document, copy result | Pass |
-| Schema validation | Valid, issues, draft-2020-12, click/issue paths, markers; markers/tab ownership cleanup; schema edit clears markers | Pass (QA-23) |
+| Query panel | JSONPath default/explicit + path reveal in Tree, special keys (`a.b`, `x y`, quotes), JMESPath, JavaScript, invalid query error, open result as document, copy result | Pass |
+| Schema validation | Valid, issues, draft-2020-12, invalid schema JSON error, issue click reveals/selects row in Tree, Clear and panel close remove markers, markers/tab ownership cleanup, schema edit clears markers | Pass (QA-23) |
 | Statistics | Nodes, objects, arrays, keys, unique keys, max depth, strings/numbers/bools/nulls, refresh | Pass |
-| Compare | Structural added/removed/changed/moved, identical ignoring key order/number format, pasted target, no-target guidance, line mode ignore whitespace (all internal spacing) and ignore case | Pass (QA-24) |
+| Compare | Structural added/removed/changed/moved, identical ignoring key order/number format, pasted target, no-target guidance, pasted invalid JSON error + “compare as text lines” fallback, swap sides, line mode ignore whitespace (all internal spacing) and ignore case | Pass (QA-24) |
 | Converters | Export JSON/JSON5/YAML/TOML/XML/CSV/TSV/Query string; YAML download; imports YAML/XML/TSV/Query string/CSV; invalid doc alert + disabled Copy/Download; switch to Import remains usable | Pass (QA-21) |
-| Open from file | CSV auto-converted to JSON tab (`people.csv` → `people.json`), analyzer handoff for oversized files fixed | Pass (QA-22) |
-| Open from URL / paste | URL JSON fetch → new tab, error toast/dialog remains, URL analyzer + open-in-editor, paste YAML as new document, URL tab shortcut from empty workspace | Pass (QA-25) |
+| Open from file | CSV/YAML auto-converted to JSON tab (`people.csv` → `people.json`, `settings.yaml` → `settings.json`), multi-file input opens all, drag/drop zone opens all dropped files, analyzer handoff for oversized files fixed | Pass (QA-22, QA-38) |
+| Open from URL / paste | URL JSON/YAML fetch → new tab with clean `.json` name (no `.yaml.json`), error toast/dialog remains, URL analyzer + open-in-editor, paste YAML as new document, header clipboard paste, URL tab shortcut from empty workspace | Pass (QA-25, QA-35) |
+| XML attributes | Import `<root id="7">…` → `@_id`, export back as `<root id="7">`; repeated elements become arrays; no invalid `<@_id>` tags | Pass (QA-34) |
+| Keyboard shortcuts | Format (`Mod+Enter`) in Code/Tree, Minify (`Shift+Alt+M`) in Code/Tree/Form, Ctrl+F from Form/Table switches to Tree search; new/open/close/tab navigation/split/go-to/search all verified | Pass (QA-37) |
+| Command palette | Focus trap (Shift+Tab from input wraps to last result, Tab from last wraps to input), Escape closes from result buttons, restores focus to trigger, no-match/run commands | Pass (QA-36) |
+| Large-document limit path | 38 MB / 1.5M-item file skips CodeMirror with fallback message; Tree opens in ~0.78 s; Table opens in ~1.6 s; 2.1 MB duplicate-key warning arrives via background worker | Pass |
 | Empty workspace | Close all → Open URL button opens URL tab, New/Open/sample cards | Pass (QA-25) |
-| Share links | Copy link from menu, dialog input, clean page load, hash removed, `shared.json` active, unicode + exact big integer/raw decimal round-trip, invalid hash fallback error, oversized link disabled controls | Pass (QA-31) |
-| Clipboard | Copy document, tree Copy JSONPath (`$.welcome`) and JSON Pointer (`/welcome`) | Pass |
+| Share links | Copy link from menu/dialog, Preview popup, raw base64 fallback link, clean page load, hash removed, `shared.json` active, unicode + exact big integer/raw decimal round-trip, invalid hash fallback error, oversized link disabled controls | Pass (QA-31) |
+| Clipboard | Copy document, tree Copy JSONPath (`$.welcome`) and JSON Pointer (`/welcome`), header Paste from clipboard, Share dialog Copy link, drag/drop file onto workspace | Pass |
 | Settings | Theme light/dark/system, font size applies to editor and line numbers scale, line numbers toggle, indent, line wrap, reset defaults, persistence across reload, confirm-close toggle | Pass (QA-17) |
 | Command palette | Open, no-match state, run Minify, Escape close, shortcuts `?` | Pass |
 | String editor | Opens for long/multiline values, saves to model + code, undo restores | Pass |
@@ -127,6 +132,8 @@ Reviewed at 320×568, 360×740, 390×844, 640×800, 768×1024, 1024×768, 1280×
 - **Mobile dialogs (QA-18):** Open dialog tabs wrap at 320px; Share buttons wrap with Preview aligned right; modal body/header padding tightens on small screens.
 - **Compare text options (QA-24):** Ignore whitespace now ignores internal spacing in a line, not just leading/trailing edge whitespace.
 - **Settings copy (QA-17):** font-size hint now accurately says Code editor font size.
+- **Deep nesting in Form (QA-33):** only the first three levels auto-expand; deeper containers open one level at a time, action clusters wrap instead of forcing width, and indentation is capped after depth 8. An 18-level document that previously crashed the Chromium renderer (and the 500-level sample) now renders and expands cleanly without horizontal overflow.
+- **Command palette (QA-36):** keyboard focus is trapped inside the palette, Escape works from result buttons as well as the input, and focus returns to the trigger on close.
 
 ---
 
@@ -163,6 +170,7 @@ Lighthouse Accessibility / Best Practices / SEO scores on the deployed build aft
 - Coarse-pointer rule makes `.form-row-actions` visible and sizes Form/Table row actions to 28px; tab close buttons are 24px; CM search buttons/labels are ≥32px on touch.
 - Dialog footers wrap rather than overflowing; disabled Copy/Download in Convert error state prevents misleading actions.
 - Schema errors are cleared/owned per document model and do not leak stale markers across tabs.
+- Command palette declares `aria-modal="true"`, traps Tab/Shift+Tab inside the palette (including result buttons) and restores focus to the trigger on Escape; Lighthouse remains 100 on the palette and all audited surfaces.
 
 **Residual accessibility limitation**
 - The table is a virtualized grid of `div`s; editable cells are focusable buttons with descriptive names, but it does not expose full `table/grid/row/columnheader` roles. Tracked as P3/documentation.
@@ -182,6 +190,9 @@ Measurements on the final production build, local headless Chromium (will vary b
 | Built-in **17 MB / 100,000-record** sample generate → Valid JSON | **~0.80 s** |
 | Streaming analyzer, **20.16 MB / 2.24M nodes** file | Valid; **~4.1 s** end-to-end including Playwright file handoff |
 | Table scan-all, 20,005 rows | Completes inside E2E budget |
+| **38 MB / 1.5M-item** file open → CodeMirror fallback message | ~9.2 s including parse/handshake; no CodeMirror DOM |
+| Switch the 38 MB doc to Tree / Table | ~0.78 s / ~1.6 s |
+| Capture duplicate warning for a 2.1 MB document (background worker) | ~0.72 s |
 | Prior large-file worker benchmark (reference, unchanged in this cycle) | 490 MB / 45M nodes in ~7.2 s (~68 MB/s), flat memory |
 
 No performance regressions or console errors were observed during these runs.
@@ -264,6 +275,17 @@ Physical iOS/Android hardware was not available. Mobile coverage uses Playwright
 | QA-31 | Low | Share dialog | “Share…” remained enabled for links over the 4 MB soft limit (Copy/Preview disabled) | Disabled when `tooLong` or no link |
 | QA-32 | Low | Touch targets | CodeMirror search buttons (~20–28px) and labels were below comfortable touch size; share row/buttons needed wrap | Coarse-pointer min-height 32px for CM search controls; wrapping share actions; 320px E2E check |
 
+### QA cycle 3 (2026-12-16) — deep-dive edge audit, all fixed
+
+| ID | Severity | Area | Finding | Resolution |
+| --- | --- | --- | --- | --- |
+| QA-33 | High | Form / deep nesting | Form auto-expanded every small container recursively. A depth-12 document already scrolled horizontally; at depth ~18 the Chromium renderer crashed. The built-in `deep-nesting.json` sample (500 levels) made switching to Form hang/crash. | Auto-open only depth ≤3; deeper containers expand manually one level at a time; action clusters wrap (`flex-wrap`, min field width 110px); indentation compressed after depth 4 and capped after depth 8. Deep sample and an 18-level test render/expand without overflow or crash; regression test added. |
+| QA-34 | Medium | Converter / XML | XML export passed `ignoreAttributes: true`, emitting invalid `<@_id>7</@_id>` elements instead of attributes and breaking import → export round-trips. | Use `ignoreAttributes: false` with `attributeNamePrefix: '@_'`; import/export round-trip test verifies `<root id="7">` and repeated elements. |
+| QA-35 | Medium | Open URL / naming | Convertible URL files got a doubled extension: `qa-feed.yaml` loaded as `qa-feed.yaml.json` because the URL path appended `.json` before `jsonName()`. | Run `jsonName()` on the decoded base name and only add `.json` when there is no extension; YAML URL regression test. |
+| QA-36 | Medium | Accessibility / Command palette | Custom palette had no focus trap (`Shift+Tab` from input escaped to the page behind), Escape did nothing when focus was on a result button, and closing did not restore focus. | Tab/Shift+Tab cycling across input and result buttons, Escape handled at palette root, `aria-modal="true"`, trigger focus captured before focusing input and restored on Escape. Regression test. |
+| QA-37 | Medium | Keyboard shortcuts | Documented Minify shortcut `Shift+Alt+M` was never bound; Format `Mod+Enter` worked only in Code view; Ctrl+F in Form/Table was swallowed with no search UI. | Global handlers for `Mod+Enter` and `Shift+Alt+M` (respecting text inputs outside CodeMirror); Ctrl+F from Form/Table switches to Tree and opens document search. Verified in all engines. |
+| QA-38 | Low | Open dialog / drop | The dialog drop zone opened only the first of multiple dropped files, while the file input supports multiple. | Drop handler now iterates all dropped files like the input handler. |
+
 No open P0, P1 or P2 defects.
 
 ---
@@ -280,6 +302,8 @@ No open P0, P1 or P2 defects.
 | R-6 | Info | Font size setting applies to the code editor; tree/form/table keep fixed touch-friendly density | Settings hint corrected to match; documented |
 | R-7 | Info | Open dialog conversion silently falls back to raw text when a non-JSON extension fails conversion | Rare malformed-file case; invalid JSON is reported in the editor and Repair remains available |
 | R-8 | Info | Persistence >128 MB / history trimming and huge-document analyzer limits are bounded by design | Documented; session warning for >128 MB |
+| R-9 | Info | TOML has no null value (null keys are omitted on export); XML has no null and round-trips it as an empty element; third-party formats may approximate raw decimals | Converter notes shown in UI; JSON path is lossless |
+| R-10 | Info | Form/Table intentionally show a limited number of levels/rows and deep containers are manually expandable | Keeps deeply nested documents responsive; Tree view provides full virtualization for all levels |
 
 ---
 
@@ -287,12 +311,12 @@ No open P0, P1 or P2 defects.
 
 - [x] Typecheck clean and production build succeeds.
 - [x] **150/150 unit tests** pass.
-- [x] **106/106 Playwright tests** pass across Chromium, Firefox, WebKit and two mobile/touch device profiles (desktop 32 × 3 = 96; mobile 5 × 2 = 10).
+- [x] **121/121 Playwright tests** pass across Chromium, Firefox, WebKit and two mobile/touch device profiles (desktop 37 × 3 = 111; mobile 5 × 2 = 10).
 - [x] All audited surfaces score 100 for Lighthouse Accessibility, Best Practices and SEO; keyboard/touch checks pass.
 - [x] No open P0/P1/P2 defects; all QA cycle 2 findings fixed with regression coverage where practical.
 - [x] Responsive audit passes at 320–1440px; dialog actions/tabs stay on-screen at 320px; header exposes tools at all widths via toolbar or More tools.
 - [x] Privacy/security review passes: first-party-only network, local storage, safe hash links, XSS text handling, 0 vulnerable production dependencies.
-- [x] Performance meets interactive expectations on generated 6.9 MB and 17 MB samples and a 20.2 MB analyzer file.
+- [x] Performance meets interactive expectations on generated 6.9 MB and 17 MB samples, a 38 MB document fallback path and a 20.2 MB analyzer file.
 - [x] Git-connected Cloudflare Pages deployment live and automatic from `main`.
 
 **Verdict: production-ready.** Residual items are low-risk, documented, and suitable for normal follow-up work.
@@ -306,7 +330,7 @@ npm ci
 npm run typecheck
 npm test                 # Vitest: 150 tests
 npx playwright install chromium firefox webkit
-npm run test:e2e         # Playwright: 106 tests across 5 projects (builds + previews production bundle)
+npm run test:e2e         # Playwright: 121 tests across 5 projects (builds + previews production bundle)
 npm run build
 npm run preview          # serve production build for manual/Lighthouse checks
 npm audit --omit=dev --audit-level=high
@@ -318,7 +342,7 @@ Manual Lighthouse checklist: Code/Tree/Form/Table views; open/close Query, Schem
 
 ## 14. Evidence summary
 
-- E2E: `e2e/app.spec.ts` (8), `e2e/qa.spec.ts` (24), `e2e/mobile.spec.ts` (5) — all passing on the projects listed in `playwright.config.ts`.
+- E2E: `e2e/app.spec.ts` (8), `e2e/qa.spec.ts` (29), `e2e/mobile.spec.ts` (5) — **121/121** passing across the projects listed in `playwright.config.ts`.
 - Live deployed URL: https://jsonstudio.pages.dev/; source: https://github.com/buddhimaaushan/jsonstudio.
 - CI: GitHub Actions workflow `.github/workflows/ci.yml` (typecheck, unit, build, all Playwright projects) green on `main` after QA fixes.
 - Deployment: Cloudflare Pages project `jsonstudio` connected to `main`; `_headers` and asset caching verified live.

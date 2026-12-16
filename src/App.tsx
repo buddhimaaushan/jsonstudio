@@ -201,17 +201,40 @@ export default function App() {
       }
       if (matchShortcut(event, 'Mod+f') && !state.paletteOpen) {
         const mode = state.mode;
-        if (mode === 'code') {
+        const outsideInput = isTextInput(event.target) && !inCodeMirror(event.target);
+        if (mode === 'code' || mode === 'tree') {
           // CodeMirror handles it natively when focused; otherwise route through the store.
-          if (isTextInput(event.target) && !inCodeMirror(event.target)) return;
+          if (outsideInput) return;
+          event.preventDefault();
+          state.requestSearch();
+          return;
         }
+        // Form and Table have no search bar of their own: open the Tree document search instead.
+        if (outsideInput) return;
         event.preventDefault();
-        state.requestSearch();
+        void switchMode('tree').then(() => {
+          requestAnimationFrame(() => {
+            const latest = useAppStore.getState();
+            if (latest.mode === 'tree' && latest.activeId) latest.requestSearch();
+          });
+        });
         return;
       }
       if (matchShortcut(event, 'Mod+s')) {
         event.preventDefault();
         runCommand(event.shiftKey ? 'save.disk' : 'save.download');
+        return;
+      }
+      if (matchShortcut(event, 'Mod+Enter')) {
+        if (isTextInput(event.target) && !inCodeMirror(event.target)) return;
+        event.preventDefault();
+        runCommand('format.pretty');
+        return;
+      }
+      if (matchShortcut(event, 'Shift+Alt+m')) {
+        if (isTextInput(event.target) && !inCodeMirror(event.target)) return;
+        event.preventDefault();
+        runCommand('format.minify');
         return;
       }
       if (matchShortcut(event, 'Mod+g')) {

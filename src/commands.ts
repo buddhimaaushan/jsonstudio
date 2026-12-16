@@ -251,7 +251,9 @@ export async function openUrl(url: string): Promise<boolean> {
     const text = await readLimitedText(response, LIMITS.editableBytes);
     const name = decodeURIComponent(url.split(/[?#]/)[0].split('/').pop() || 'from-url.json');
     const converted = await convertOnOpen(text, name);
-    const id = useAppStore.getState().createDoc({ text: converted, name: jsonName(/\.json$/i.test(name) ? name : `${name}.json`), source: { kind: 'url', label: url }, savedText: converted });
+    const convertedName = jsonName(name);
+    const docName = convertedName === name && !/\.[^./]+$/.test(name) ? `${name}.json` : convertedName;
+    const id = useAppStore.getState().createDoc({ text: converted, name: docName, source: { kind: 'url', label: url }, savedText: converted });
     void parseDocument(id);
     return true;
   } catch (error) {

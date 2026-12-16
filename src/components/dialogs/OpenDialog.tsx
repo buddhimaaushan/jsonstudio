@@ -124,8 +124,10 @@ export function OpenDialog() {
             onDrop={(event) => {
               event.preventDefault();
               setDropping(false);
-              const file = event.dataTransfer.files[0];
-              if (file) void handleFile(file);
+              const files = [...event.dataTransfer.files];
+              void (async () => {
+                for (const file of files) await handleFile(file);
+              })();
             }}
             className={`flex h-44 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed transition-colors ${
               dropping ? 'border-accent bg-accent-soft' : 'border-line-strong hover:border-accent/60 hover:bg-surface-hover'

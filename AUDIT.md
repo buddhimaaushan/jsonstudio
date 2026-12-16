@@ -199,6 +199,23 @@ Fixed in this pass:
 
 Evidence after this cycle: **150/150 unit tests**, **106/106 Playwright tests** (desktop 32 × Chromium/Firefox/WebKit = 96; mobile 5 × Pixel 7/iPhone 13 = 10), clean typecheck/build, `npm audit --omit=dev` 0 vulnerabilities, 42 viewport/dialog geometry checks clean, Lighthouse 100 Accessibility/Best Practices/SEO on the final deployed build, and first-party-only network traffic.
 
+## Tenth pass — QA cycle 3: deep-dive edge, large-document & keyboard audit
+
+A third full QA pass is documented in [`QA.md`](./QA.md) (cycle 3, 2026-12-16). It re-ran typecheck/build/unit/E2E, exercised deeper tree/table/form operations and conversions, probed large-document paths and all keyboard shortcuts, and audited 320px/landscape layouts and live accessibility.
+
+Fixed in this pass:
+
+- **Deep Form nesting (QA-33):** Form recursively auto-opened every small container; a depth-18 document crashed the Chromium renderer, depth-12 caused horizontal overflow, and the built-in 500-level `deep-nesting.json` sample hung/crashed on switching to Form. Form now auto-opens only depth ≤3 (deeper containers expand manually one level at a time), wraps action clusters, and caps visual indentation; the sample and an 18-level regression document render and expand without overflow or crash.
+- **XML attributes (QA-34):** XML export used `ignoreAttributes: true`, producing invalid `<@_id>` elements instead of attributes. Export now uses `ignoreAttributes: false` with `@_` prefix; import → export round-trips `<root id="7">` and repeated elements.
+- **Converted URL filenames (QA-35):** `qa-feed.yaml` from a URL was named `qa-feed.yaml.json`; URL open now uses `jsonName()` and only adds `.json` when no extension exists (`qa-feed.json`).
+- **Command palette accessibility (QA-36):** added focus trapping across input/results, Escape from any palette focus, `aria-modal="true"`, and trigger focus restoration on close.
+- **Global shortcuts (QA-37):** bound the documented `Shift+Alt+M` Minify shortcut globally, made `Mod+Enter` Format work in Tree/Form/Table, and made Ctrl+F from Form/Table switch to Tree and open document search.
+- **Multiple dropped files (QA-38):** the Open dialog drop zone opened only the first file; it now handles every dropped file, matching the multiple file input.
+
+Additional verification: 38 MB / 1.5M-item document open → CodeMirror fallback (~9.2 s including parse), Tree switch (~0.78 s), Table switch (~1.6 s); 2.1 MB background duplicate warning (~0.72 s); all documented keyboard shortcuts; XML/CSV/TSV/YAML/TOML/JSON5/query-string edge conversions; raw base64 share-link fallback and Preview popup; deep Form manual expansion.
+
+Evidence: **150/150 unit tests**, **121/121 Playwright tests** (desktop 37 × Chromium/Firefox/WebKit = 111; mobile 5 × Pixel 7/iPhone 13 = 10), clean typecheck/build, `npm audit --omit=dev` 0 vulnerabilities, Lighthouse 100 Accessibility/Best Practices/SEO on the final deployed build, first-party-only network and verified headers.
+
 ## Open findings & limitations
 
 | # | Severity | Area | Finding | Recommendation |

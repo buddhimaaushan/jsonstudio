@@ -159,7 +159,11 @@ export const FormNode = memo(function FormNode({
   void version;
   const isRoot = node === model.root;
   const edit = useContext(FormEditContext);
-  const [open, setOpen] = useState(node.expanded || node.childCount <= 12);
+  // Auto-expand only the first few levels: deeply nested documents (e.g. the 500-level sample)
+  // stay responsive and readable, and a container can still be opened manually one level at a time.
+  const [open, setOpen] = useState((node.expanded || node.childCount <= 12) && depth <= 3);
+  const nestIndent =
+    depth < 4 ? 'ml-[7px] border-l border-line pl-4' : depth < 8 ? 'ml-[3px] border-l border-line pl-2' : 'border-l border-line pl-1';
 
   // Ensure IDs are stable when the value is replaced but the node stays mounted.
   if (!node.isContainer) {
@@ -259,18 +263,18 @@ export const FormNode = memo(function FormNode({
   return (
     <div className="flex flex-col gap-1.5">
       {header}
-      <div className={`ml-[7px] border-l border-line pl-4 ${depth === 0 ? 'mt-2' : 'mt-1.5'}`}>
+      <div className={`${nestIndent} ${depth === 0 ? 'mt-2' : 'mt-1.5'}`}>
         {node.isArray ? (
           <div className="flex flex-col gap-2">
             {Array.from({ length: shown }, (_, index) => {
               const child = model.getChild(node, index);
               return (
-                <div key={child.id} className="group flex items-start gap-2">
+                <div key={child.id} className="group flex flex-wrap items-start gap-x-2 gap-y-0.5">
                   <span className="mt-2 w-8 shrink-0 text-right font-mono text-[11px] text-fg-subtle tabular">{index}</span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-[110px] flex-1">
                     <FormNode model={model} node={child} version={version} label={String(index)} depth={depth + 1} hideLabel />
                   </div>
-                  <span className="form-row-actions mt-1.5 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                  <span className="form-row-actions ml-auto mt-1.5 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                     <button type="button" className={actionButton} aria-label="Move up" disabled={index === 0} onClick={() => model.move(child, node, index - 1)}>
                       <ArrowUp />
                     </button>
@@ -302,11 +306,11 @@ export const FormNode = memo(function FormNode({
             {Array.from({ length: shown }, (_, index) => {
               const child = model.getChild(node, index);
               return (
-                <div key={child.id} className="group flex items-start gap-3">
-                  <div className="min-w-0 flex-1">
+                <div key={child.id} className="group flex flex-wrap items-start gap-x-3 gap-y-0.5">
+                  <div className="min-w-[110px] flex-1">
                     <FormNode model={model} node={child} version={version} label={String(child.key)} depth={depth + 1} />
                   </div>
-                  <span className="form-row-actions mt-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                  <span className="form-row-actions ml-auto mt-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                     <button type="button" className={actionButton} aria-label="Duplicate" onClick={() => model.duplicate([child])}>
                       <CopyPlus />
                     </button>

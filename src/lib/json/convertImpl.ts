@@ -233,7 +233,14 @@ export async function exportTo(value: JsonValue, id: FormatId, indent = '  '): P
     }
     case 'xml': {
       const { XMLBuilder } = await xml();
-      return new XMLBuilder({ ignoreAttributes: true, format: indent !== '', indentBy: indent }).build({ root: toNativeNumbers(value) }) as string;
+      // `ignoreAttributes: false` makes @_-prefixed keys real XML attributes
+      // (the parser reads them back the same way).
+      return new XMLBuilder({
+        ignoreAttributes: false,
+        attributeNamePrefix: '@_',
+        format: indent !== '',
+        indentBy: indent,
+      }).build({ root: toNativeNumbers(value) }) as string;
     }
     default:
       throw new Error(`Cannot export to ${id}`);
