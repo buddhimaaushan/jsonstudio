@@ -25,6 +25,7 @@ import {
   Terminal,
   EllipsisVertical,
   FileSearch,
+  Command,
 } from 'lucide-react';
 import { useAppStore, type Mode } from '../../store/app';
 import { useDocHistory } from '../../model/docHistory';
@@ -188,32 +189,37 @@ export function AppHeader() {
 
       <div className="flex items-center gap-0.5">
         <Tip content="Query with JSONPath, JMESPath or JavaScript">
-          <Button size="icon-sm" variant={panel === 'query' ? 'subtle' : 'ghost'} className="hidden! sm:inline-flex!" aria-label="Query panel" aria-pressed={panel === 'query'} onClick={() => runCommand('view.query')}>
+          <Button size="icon-sm" variant={panel === 'query' ? 'subtle' : 'ghost'} className="hidden! lg:inline-flex!" aria-label="Query panel" aria-pressed={panel === 'query'} onClick={() => runCommand('view.query')}>
             <Terminal className="h-4 w-4" />
           </Button>
         </Tip>
         <Tip content="Validate against a JSON Schema">
-          <Button size="icon-sm" variant={panel === 'schema' ? 'subtle' : 'ghost'} className="hidden! sm:inline-flex!" aria-label="Schema validation" aria-pressed={panel === 'schema'} onClick={() => runCommand('view.schema')}>
+          <Button size="icon-sm" variant={panel === 'schema' ? 'subtle' : 'ghost'} className="hidden! lg:inline-flex!" aria-label="Schema validation" aria-pressed={panel === 'schema'} onClick={() => runCommand('view.schema')}>
             <FileJson className="h-4 w-4" />
           </Button>
         </Tip>
         <Tip content="Document statistics">
-          <Button size="icon-sm" variant={panel === 'stats' ? 'subtle' : 'ghost'} className="hidden! sm:inline-flex!" aria-label="Statistics" aria-pressed={panel === 'stats'} onClick={() => runCommand('view.stats')}>
+          <Button size="icon-sm" variant={panel === 'stats' ? 'subtle' : 'ghost'} className="hidden! lg:inline-flex!" aria-label="Statistics" aria-pressed={panel === 'stats'} onClick={() => runCommand('view.stats')}>
             <Gauge className="h-4 w-4" />
           </Button>
         </Tip>
-        <div className="sm:hidden">
+        <div className="lg:hidden">
           <ActionMenu
             align="end"
             items={[
               { label: 'Undo', icon: <Undo2 />, disabled: !canUndo, onSelect: () => runCommand('edit.undo') },
               { label: 'Redo', icon: <Redo2 />, disabled: !canRedo, onSelect: () => runCommand('edit.redo') },
               { type: 'separator' },
+              { type: 'sub', label: 'Format', icon: <Sparkles />, items: formatItems, disabled: !hasDoc },
+              { label: 'Repair JSON', icon: <WandSparkles />, disabled: !hasDoc, onSelect: () => runCommand('edit.repair') },
+              { type: 'sub', label: 'Text tools', icon: <SlidersHorizontal />, items: toolItems, disabled: !hasDoc },
+              { type: 'separator' },
               { label: 'Query panel', icon: <Terminal />, checked: panel === 'query', onSelect: () => runCommand('view.query') },
               { label: 'JSON Schema', icon: <FileJson />, checked: panel === 'schema', onSelect: () => runCommand('view.schema') },
               { label: 'Statistics', icon: <Gauge />, checked: panel === 'stats', onSelect: () => runCommand('view.stats') },
               { type: 'separator' },
               { label: 'Split view', icon: <Columns2 />, checked: split, onSelect: () => runCommand('view.split') },
+              { label: 'Command palette', icon: <Command />, shortcut: 'Mod+K', onSelect: () => useAppStore.getState().setPaletteOpen(true) },
               { label: 'Keyboard shortcuts', icon: <HelpCircle />, onSelect: () => runCommand('app.shortcuts') },
             ]}
             trigger={

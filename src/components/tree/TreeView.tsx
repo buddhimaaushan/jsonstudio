@@ -457,7 +457,7 @@ export function TreeView({ docId }: { docId: string }) {
         </div>
       )}
       {!searchOpen && (
-        <div className="absolute right-4 top-3 z-10 flex items-center gap-1 rounded-lg border border-line bg-surface-2/90 p-0.5 shadow-soft backdrop-blur">
+        <div className="absolute right-4 top-3 z-10 flex items-center gap-1 rounded-lg border border-line bg-surface-2/90 p-0.5 shadow-soft backdrop-blur max-sm:static max-sm:mx-2 max-sm:my-1.5 max-sm:self-end">
           <Tip content="Expand all (up to 20,000 rows)">
             <button
               type="button"
@@ -503,6 +503,7 @@ export function TreeView({ docId }: { docId: string }) {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
+            aria-label="Search in document"
             className="toolbar-search flex h-7 items-center gap-2 rounded-md px-2 text-xs text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus-ring"
           >
             <Search className="h-3.5 w-3.5" />

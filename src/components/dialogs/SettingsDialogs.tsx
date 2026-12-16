@@ -34,7 +34,7 @@ export function SettingsDialog() {
               ]}
             />
           </Row>
-          <Row label="Font size" hint="Code and tree font size.">
+          <Row label="Font size" hint="Code editor font size.">
             <div className="flex items-center gap-2">
               <input
                 type="range"
@@ -212,7 +212,7 @@ export function ShareDialog() {
               <Badge tone={tooLong ? 'err' : 'accent'}>{formatBytes(link.length)}</Badge>
               <span className="text-[11px] text-fg-subtle">Links work best under 4 MB. Very long URLs may be truncated by some chat apps.</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="primary"
                 icon={copied ? <Check /> : <Copy />}
@@ -230,6 +230,7 @@ export function ShareDialog() {
               <Button
                 variant="ghost"
                 icon={<Share2 />}
+                disabled={tooLong || !link}
                 onClick={async () => {
                   if (navigator.share) {
                     try {
@@ -244,8 +245,7 @@ export function ShareDialog() {
               >
                 Share…
               </Button>
-              <div className="flex-1" />
-              <Button variant="ghost" icon={<Link2 />} onClick={() => window.open(link, '_blank', 'noopener')} disabled={!link || tooLong}>
+              <Button variant="ghost" icon={<Link2 />} className="ml-auto" onClick={() => window.open(link, '_blank', 'noopener')} disabled={!link || tooLong}>
                 Preview
               </Button>
             </div>

@@ -3,9 +3,9 @@
 **Product:** JSON Studio  
 **Production URL:** https://jsonstudio.pages.dev/  
 **Repository:** https://github.com/buddhimaaushan/jsonstudio  
-**Build under test:** `main` with the QA fixes in this report (production build via `vite build`)  
-**Date:** 2026-12-15  
-**Verdict:** **Pass for production.** No open P0/P1/P2 defects. Residual P3 / informational items are listed at the end.
+**Build under test:** `main` with this QA cycle's fixes (production `vite build`)<br>
+**QA cycles:** 2026-12-15 (initial full QA) and 2026-12-16 (regression, responsive, touch and functionality audit)<br>
+**Verdict:** **Pass for production.** No open P0/P1/P2 defects. Residual P3 / informational items are listed in section 11.
 
 ---
 
@@ -13,223 +13,313 @@
 
 Verify that JSON Studio is production-ready across:
 
-1. Core document management and every editing view.
-2. Formatting, repair, tools, search, compare, schema, queries, statistics, converters and sharing.
-3. Large-document analysis and limit behavior.
-4. Data correctness (big integers, high-precision decimals, duplicate keys).
-5. Persistence and undo/redo across reloads.
-6. UI consistency, responsive layout, light/dark themes, touch behavior.
-7. Accessibility (automated Lighthouse/axe checks + keyboard paths).
-8. Performance characteristics on realistic and large inputs.
-9. Privacy/security characteristics of a fully client-side app.
-10. Cross-browser compatibility and automated regression coverage.
+1. Core document management and every editing view (Code, Tree, Form, Table, Split).
+2. Formatting, repair, text tools, search/replace, compare, schema validation, queries, statistics, converters and sharing.
+3. Large-document handling, streaming analyzer and documented limits.
+4. Data correctness: big integers, high-precision decimals, `1e400`, duplicate keys.
+5. Persistence, close confirmation and unified undo/redo across views and reloads.
+6. UI consistency, responsive layout at phone/tablet/laptop/desktop widths, light/dark themes, touch behaviour.
+7. Accessibility: automated Lighthouse/axe checks, keyboard navigation, focus visibility and accessible names.
+8. Performance on realistic and large inputs.
+9. Privacy/security of a fully client-side app.
+10. Cross-browser compatibility (Chromium, Firefox, WebKit) and mobile/touch emulation.
 
-Out of scope: cryptographic review, formal penetration testing, physical iOS/Android hardware, and the planned post-128 MB editing engine (Phase 3).
-
----
-
-## 2. Test approach
-
-| Layer | What was run / reviewed |
-| --- | --- |
-| Static checks | `npm run typecheck` (TypeScript 5.9), production build |
-| Unit/component tests | `npm test` — 150 Vitest tests |
-| Browser regression | `npm run test:e2e` — Playwright on Chromium, Firefox and WebKit desktop; Pixel 7 (Chromium) and iPhone 13 (WebKit) mobile/touch projects |
-| Accessibility | Lighthouse accessibility + axe audits on every view and major dialog, including menus open; keyboard-only paths |
-| Exploratory UI audit | Desktop 1280×800 light/dark screenshots, iPhone 13 viewport, all four views, dialogs, empty/loading/error states |
-| Functional matrix | Manual + automated checks of all product areas below |
-| Performance | Production navigation/FCP timings, generated 6.9 MB document open/view switches, 20,005-row table column scan, prior large-file analyzer benchmarks |
-| Security/privacy | Network inspection of first-party-only requests, local-storage review, share-link behavior, CSP/eval review |
+Out of scope: cryptographic review, formal penetration testing, physical iOS/Android hardware, and a streaming editor above the documented 128 MB editing ceiling.
 
 ---
 
-## 3. Functional verification matrix
+## 2. QA plan & approach
 
-| Area | Checks | Result |
+| Phase | Activity | Result |
 | --- | --- | --- |
-| Documents & tabs | Welcome document, sample tab open, close tab, new empty document | Pass |
-| Code view | Load, edit, syntax errors, repair, format/minify, labelled undo/redo, share-link load | Pass |
-| Tree view | Browse, expand/collapse, inline edits, delete, keys/values, filter mode, keyboard navigation, touch long-press/drag | Pass |
-| Form view | Typed fields, labels, toggles, array/object editing, F2 key rename, empty values | Pass (labels/touch targets fixed during QA) |
-| Table view | Virtualized rows, column inference, scan-all 20,005 rows, view sort + Apply order + undo, keyboard cell edit, drill-down | Pass (keyboard/ARIA fixed during QA) |
-| Split view | Tree edit mirrored immediately into code pane, shared undo | Pass |
-| Search / filter | Match navigation/count, case/regex controls, read-only filter mode, clearing filter | Pass |
-| Compare | Structural diff (added/removed/changed/moved), paste target, line mode entry, no-target guidance | Pass (empty-state guidance fixed) |
-| Converter | Export YAML, import CSV as a new valid document; unit coverage for JSON/JSON5/YAML/TOML/XML/CSV/TSV/query string | Pass |
-| Schema validation | Draft-07, 2019-09 and 2020-12 (auto-detected from `$schema`), invalid schema errors, worker path | Pass |
-| Query panel | JSONPath UI run, result count/output, paths; JMESPath/JavaScript engines covered by unit tests | Pass |
-| Statistics | Node/object/array/key/depth/unique-key stats | Pass |
-| Undo/redo | Tree→code and code→tree, labelled commands, split-view, persisted history after reload | Pass |
-| Persistence | Session restore, undo snapshot restore, theme/settings | Pass |
-| Share links | Compress/embed in URL hash, open in a clean page, no server round-trip | Pass |
-| Download | Full document download via Save → Download | Pass |
-| Invalid JSON | Stays in code view with a clear error and repair path; no broken visual view | Pass |
-| Empty document | Empty-state guidance, “Start with an object”, editable normal document | Pass |
-| Large-file analyzer | Valid/invalid stats, duplicate key paths/offsets, report download (file); URL streaming verified previously | Pass |
-| Lossless data | Big integers, 19–25 digit decimals, `1e400`, duplicate warnings, exact tree display | Pass |
-| Input/limit guards | 128 MB editing ceiling, 1 GB analysis ceiling, code-editor cap, error toasts | Pass (documented limits) |
-| Privacy | No analytics/server calls; all requests first-party | Pass |
+| 1. Static & dependencies | `npm run typecheck`, `npm run build`, `npm audit --omit=dev --audit-level=high` | Clean; 0 vulnerabilities |
+| 2. Automated regression | Unit tests, E2E on Chromium/Firefox/WebKit desktop + Pixel 7 (Chromium) and iPhone 13 (WebKit) mobile/touch profiles | **150/150 unit**, **106/106 Playwright** |
+| 3. Live & privacy | Live asset/version check, network request log, response headers, share-link hash handling, local storage review, script-injection strings | First-party only; safe |
+| 4. Responsive visual audit | Geometry/overflow scan and screenshot review at 320×568, 360×740, 390×844, 640×800, 768×1024, 1024×768, 1280×800, 1440×900 (light/dark; every view, panels, dialogs, menus) | Layout defects found and fixed (QA-14–QA-19, QA-26–QA-30) |
+| 5. Functional deep-dive | Scripted/exploratory flows for tabs, views, tools, search, queries, schema, compare, converters, open (file/URL/paste/samples), analyzer, share, clipboard, settings, close/reload | Pass |
+| 6. Accessibility | Lighthouse on all views, panels and dialogs; keyboard traversal of Form/Table actions and document tabs; focus/opacity checks; touch target sizes | All audited surfaces 100 |
+| 7. Performance | Cold load, generated ~6.9 MB document open/view switches, 100k-record sample, 20.2 MB analyzer run | Pass; see section 7 |
+| 8. Fix & regression | Every defect fixed, regression tests added, docs updated, CI + Cloudflare deployment verified | Complete |
+
+### Test environments
+
+- **Desktop:** Chromium, Firefox and WebKit at 1280×800 (Playwright), plus exploratory Chromium viewports above.
+- **Mobile/touch emulation:** Pixel 7 (Chromium) and iPhone 13 (WebKit) with `hasTouch`/`isMobile`; coarse-pointer media queries, `tap()`, touch pointer events.
+- **Production build:** `vite build` served by `vite preview` for E2E; deployed at https://jsonstudio.pages.dev/ for live checks.
 
 ---
 
-## 4. Automated regression results
+## 3. Automated regression results
 
 | Suite | Result |
 | --- | --- |
-| TypeScript | Clean |
-| Unit tests | **150/150 passing** |
-| Playwright E2E (desktop + mobile profiles) | Chromium, Firefox, WebKit desktop + Pixel 7 and iPhone 13 profiles — **76/76 passing** across app, QA and mobile suites |
-| Playwright mobile/touch | Pixel 7 (Chromium) and iPhone 13 (WebKit): layout, coarse-pointer targets, long-press context menu, grip touch-drag |
+| TypeScript | Clean (`tsc --noEmit`) |
+| Unit tests | **150/150 passing** (10 files) |
+| Playwright desktop | **32 tests × 3 engines = 96/96**: app 8 + QA 24 per engine |
+| Playwright mobile/touch | **5 tests × 2 profiles = 10/10** (Pixel 7 / iPhone 13) |
+| **Total Playwright** | **106/106 passing** |
 | Production build | Pass |
-| GitHub Actions CI | Green after the initial setup; QA fixes rerun in CI before deployment |
-| Cloudflare Pages | Git-connected project `jsonstudio`, auto-deploy from `main`, production URL `jsonstudio.pages.dev` |
+| Dependency audit | `npm audit --omit=dev`: 0 vulnerabilities |
+| GitHub Actions CI | Green on `main` after each push (typecheck, unit, build, all 5 Playwright projects) |
+| Cloudflare Pages | Git-connected project `jsonstudio`, auto-deploy from `main`, live at `jsonstudio.pages.dev` |
+
+E2E coverage includes: welcome views and split view, unified undo across views, persisted undo after reload, labelled Minify undo, lossless numbers, analyzer duplicates/report/open-in-editor/URL analysis, schema draft-2020-12, full converters, paste/file/URL open, share links, downloads, invalid/empty docs, query engines, tree search/filter/replace, table edit/sort/apply/undo/scan-all, form editing/array operations, close confirmation/close all, session persistence, keyboard tabs, and the regression tests listed in section 10.
 
 ---
 
-## 5. UI / UX audit
+## 4. Functional verification matrix
 
-Reviewed at 1280×800 (light and dark) and 390×844 (iPhone 13 dark), plus dialogs.
+| Area | Checks performed | Result |
+| --- | --- | --- |
+| Documents & tabs | Welcome, open sample/second document, new empty document, duplicate, rename (double-click/F2), close/middle-click/context, close others/all, close confirmation, disable confirmation, session restore with multiple docs/rename/active tab | Pass |
+| Document tabs keyboard | Roving tabindex, ArrowLeft/ArrowRight switch and focus, F2 rename, focus-visible close button, coarse-pointer close visibility | Pass (QA-30) |
+| Code view | Load/edit, syntax errors, format/minify/sort/escape/unescape, search panel replace-all + undo, repair, line wrap/numbers, font size, share-link/content restore | Pass |
+| Tree view | Browse, expand/collapse, inline key/value edit, Insert, type conversion, delete, duplicate, copy/cut/paste, drag reorder, touch long-press and grip drag, copy JSONPath/JSON Pointer, mobile toolbar/search | Pass (QA-15, QA-28, QA-29) |
+| Form view | Field labels, string/number/boolean/null conversion, add property, duplicate/remove, array reorder/remove, touch-visible actions, 320–390 layout, F2 rename | Pass (QA-14, QA-16) |
+| Table view | Virtualization, column inference, scan-all 20,005 rows, view sort + Apply order + undo, exact numeric sort, cell edit, add property/item, delete/undo, nested drill-down/breadcrumb, accessible names | Pass (QA-26, QA-27) |
+| Split view | Toggle, code + tree, secondary mode switch (Form), resize separator, shared undo/sync, close split | Pass |
+| Formatting & tools | Format, Minify, sort A→Z/Z→A, Escape/Unescape Unicode, escape/unescape JSON string, Base64, URL encode/decode, Stringify/Parse; undo steps; lossless numbers preserved | Pass |
+| Format on unsaved tree edits | Tree edit → Minify/Format label and undo restores pre-format edit, second undo restores model edit | Pass (verified in exploratory script) |
+| Duplicate documents | Unsaved Tree edit copied via serialization before duplication | Pass (QA-20) |
+| Search / filter | Tree search/replace-all + undo, regex error display, filter read-only, clearing filter, CodeMirror search/replace, mobile tree search responsive | Pass (QA-15, QA-29) |
+| Query panel | JSONPath default/explicit + path reveal in Tree, JMESPath, JavaScript, invalid query error, open result as document, copy result | Pass |
+| Schema validation | Valid, issues, draft-2020-12, click/issue paths, markers; markers/tab ownership cleanup; schema edit clears markers | Pass (QA-23) |
+| Statistics | Nodes, objects, arrays, keys, unique keys, max depth, strings/numbers/bools/nulls, refresh | Pass |
+| Compare | Structural added/removed/changed/moved, identical ignoring key order/number format, pasted target, no-target guidance, line mode ignore whitespace (all internal spacing) and ignore case | Pass (QA-24) |
+| Converters | Export JSON/JSON5/YAML/TOML/XML/CSV/TSV/Query string; YAML download; imports YAML/XML/TSV/Query string/CSV; invalid doc alert + disabled Copy/Download; switch to Import remains usable | Pass (QA-21) |
+| Open from file | CSV auto-converted to JSON tab (`people.csv` → `people.json`), analyzer handoff for oversized files fixed | Pass (QA-22) |
+| Open from URL / paste | URL JSON fetch → new tab, error toast/dialog remains, URL analyzer + open-in-editor, paste YAML as new document, URL tab shortcut from empty workspace | Pass (QA-25) |
+| Empty workspace | Close all → Open URL button opens URL tab, New/Open/sample cards | Pass (QA-25) |
+| Share links | Copy link from menu, dialog input, clean page load, hash removed, `shared.json` active, unicode + exact big integer/raw decimal round-trip, invalid hash fallback error, oversized link disabled controls | Pass (QA-31) |
+| Clipboard | Copy document, tree Copy JSONPath (`$.welcome`) and JSON Pointer (`/welcome`) | Pass |
+| Settings | Theme light/dark/system, font size applies to editor and line numbers scale, line numbers toggle, indent, line wrap, reset defaults, persistence across reload, confirm-close toggle | Pass (QA-17) |
+| Command palette | Open, no-match state, run Minify, Escape close, shortcuts `?` | Pass |
+| String editor | Opens for long/multiline values, saves to model + code, undo restores | Pass |
+| Invalid JSON | Stays in code view, error status click focuses editor, Tree switch refused, Format refused with toast, Repair path | Pass |
+| Local analyzer | Valid file open-in-editor, invalid file message, duplicate paths/offsets + report download, 20.2 MB file valid stats, URL analyze + open-in-editor | Pass |
+| Large sample | Built-in 100k-record sample generated and parsed to Valid JSON | Pass |
+| Persistence | IndexedDB session restore (multiple tabs, rename, content, active doc), undo/redo history after reload, large-file delay documented | Pass |
+| Privacy | No analytics/third-party requests; everything local; share data only in URL hash | Pass |
+| XSS/safety | HTML/script-looking JSON string values never injected (`img`/`script` counts 0) | Pass |
+
+---
+
+## 5. UI / UX & responsive audit
+
+Reviewed at 320×568, 360×740, 390×844, 640×800, 768×1024, 1024×768, 1280×800 and 1440×900 in light/dark; checked every view, headers, tab strip, status bar, side panels and all dialogs/menus.
 
 **Passed**
-- Consistent header, tab bar, toolbars, segmented controls and status bar across all four views.
-- Light and dark themes both legible; syntax colours, borders and surfaces consistent.
-- Desktop layouts have no page-level horizontal overflow; mobile has no page overflow and uses compact mode switcher.
-- Dialogs, toasts, tooltips, focus rings, loading states and empty states are coherent.
-- Code view line wrapping works on mobile; tree rows are 44 px and actions have larger targets on coarse pointers.
-- Table horizontal scrolling works for wide schemas; sticky header and actions remain usable.
-- Visual hierarchy on Form and Compare views is clear.
+- No page-level horizontal overflow at any tested viewport; compact header fits 320–1024 without clipping; desktop toolbar switches to a shorter icon layout below `lg`.
+- Light and dark themes both legible; consistent borders, surfaces, focus rings, toasts, menus and skeletons.
+- CodeMirror search panel remains below modal layers; CodeMirror floating layers are capped (z-index 20/30).
+- Dialog headers/bodies scroll safely; modal height respects `100vh-4rem`.
+- Three supporting views (Tree/Form/Table) preserve the editor pane width after `min-w-0` fixes.
+- Bottom table helper text truncates cleanly at 320 instead of clipping.
 
-**Fixed during this QA pass**
-- Compare with only one document said “No differences”; now shows a guided “Choose a document to compare” empty state.
-- Added reduced-motion support for users who prefer it.
-- **Code search over dialogs (follow-up QA):** CodeMirror’s built-in search panel used vendor z-index 300/500, so it painted above the dimmed dialog overlay while Settings or Keyboard shortcuts was open. CodeMirror floating layers are now capped below app chrome and modal overlays; a regression test opens the panel, opens Settings, and verifies the layer order.
+**UX and responsive fixes made during the QA cycles**
+- **Phone/tablet tool access (QA-19):** below `lg`, Format, Repair, Text tools and Command palette are now in a scrollable **More tools** menu; Query/Schema/Statistics moved into it for narrow layouts so the header fits at 320–1023px. Submenus work with touch taps.
+- **Mobile Form actions (QA-16):** row actions (Duplicate/Remove, Move up/down) are visible on coarse pointers with ≥28px targets and never rely on hover.
+- **Keyboard reveal (QA-16, QA-30):** Form/Table row actions reveal on `group-focus-within`; inactive document tab close buttons become visible on keyboard focus and on coarse pointers.
+- **Touch close affordance (QA-30):** dirty active document tabs show the close X (not only an unsaved dot) on touch screens.
+- **Tree toolbar (QA-28):** on small screens the Expand/Collapse/Add/Search toolbar sits above the tree in normal flow instead of covering the root row.
+- **Tree search on phones (QA-15):** search input expands to the full bar; action buttons wrap instead of shrinking the input to 0px or clipping Close search off-screen.
+- **Modal footer wrapping (QA-18):** Analyze/Share/Open/String-editor-style footers wrap at narrow widths; Analyze's limit caption appears only at `lg+`; all footer buttons remain on-screen at 320px.
+- **Mobile dialogs (QA-18):** Open dialog tabs wrap at 320px; Share buttons wrap with Preview aligned right; modal body/header padding tightens on small screens.
+- **Compare text options (QA-24):** Ignore whitespace now ignores internal spacing in a line, not just leading/trailing edge whitespace.
+- **Settings copy (QA-17):** font-size hint now accurately says Code editor font size.
 
 ---
 
 ## 6. Accessibility audit
 
-Lighthouse/axe results after fixes:
+Lighthouse Accessibility / Best Practices / SEO scores on the deployed build after fixes:
 
 | Surface | Accessibility | Notes |
 | --- | --- | --- |
 | Code view | 100 | — |
 | Tree view | 100 | — |
-| Form view | **100** | Was 0.90: unlabelled inputs and sub-24px targets — fixed |
-| Table view | **100** | Cell keyboard access + accessible names added |
-| Compare dialog | 100 | — |
-| Convert dialog | **100** | Was 0.94: unlabelled textareas — fixed |
-| Share dialog | **100** | Was 0.94: unlabelled link input — fixed |
+| Form view | 100 | Was 0.90 in the first QA cycle; labels and ≥24px targets fixed |
+| Table view | 100 | Keyboard cell editing, names include visible text, row actions revealed on focus; lossless number names fixed |
+| Query / Schema / Stats panels | 100 | — |
 | Settings dialog | 100 | — |
+| Keyboard shortcuts dialog | 100 | — |
+| About dialog | 100 | — |
 | Go-to dialog | 100 | — |
-| Open dialog | 100 | — |
-| Open dropdown menu | **100** | Was 0.96: `aria-hidden` focusables — fixed with non-modal menus |
-| Best practices / SEO | 100 | All audited surfaces |
+| Open dialog (File / URL / Paste / Samples) | 100 | — |
+| Convert dialog (Export / Import) | 100 | — |
+| Compare dialog | 100 | — |
+| Share dialog | 100 | — |
+| String editor dialog | 100 | — |
+| Analyze dialog | 100 | Valid/invalid states audited |
+| Command palette | 100 | — |
+| Open dropdown / context menus | 100 | Non-modal menus; max-height scroll safety |
+| Empty workspace / empty document / invalid document | 100 | — |
 
-**Accessibility fixes applied**
-- Form inputs/textarea/toggles have explicit accessible names (`welcome`, `private`, etc.).
-- Form touch targets are ≥24 px: rename labels, switches, action buttons, null-type chips and show-more controls.
-- Table cells are keyboard-focusable (`role=button`, Enter/Space edits) with names that include the visible cell text.
-- Form key rename is reachable with **F2** (`aria-keyshortcuts`).
-- Convert/Share/string-editor/goto inputs have explicit labels.
-- Dropdown and context menus are non-modal to remove `aria-hidden` focusable descendants; menu-open Lighthouse is clean.
-- Reduced-motion media query added.
+**Accessibility improvements in QA cycle 2**
+- Added `aria-label="Search in document"` to the Tree search button (its text label was hidden below `md`).
+- Row action buttons in Form/Table now have focus rings and reveal on keyboard focus within the row; focus is not lost behind `opacity:0`.
+- Document tabs use roving `tabIndex`, ArrowLeft/ArrowRight switching/focus, F2 rename, and focus-visible close controls.
+- Table nested-value drill buttons now have contextual names (`Open skills`, `Open 0.tags`, etc.) and 24px minimum height; empty-cell add buttons are 24px and focus-visible.
+- Coarse-pointer rule makes `.form-row-actions` visible and sizes Form/Table row actions to 28px; tab close buttons are 24px; CM search buttons/labels are ≥32px on touch.
+- Dialog footers wrap rather than overflowing; disabled Copy/Download in Convert error state prevents misleading actions.
+- Schema errors are cleared/owned per document model and do not leak stale markers across tabs.
 
 **Residual accessibility limitation**
-- The table is a virtualized grid of `div`s; it exposes editable cells as buttons but not full `table/grid/row/columnheader` semantics. Screen-reader users can edit cells but cannot navigate the grid by row/column as in a native table. Tracked as P3 below.
+- The table is a virtualized grid of `div`s; editable cells are focusable buttons with descriptive names, but it does not expose full `table/grid/row/columnheader` roles. Tracked as P3/documentation.
 
 ---
 
 ## 7. Performance
 
+Measurements on the final production build, local headless Chromium (will vary by hardware/network):
+
 | Measurement | Result |
 | --- | --- |
-| Production code-view FCP (cached local measurement) | ~292 ms |
-| Open/parse generated **6.9 MB** JSON → Valid JSON | **~1.44 s** |
-| Switch to Tree view on that document | **~318 ms** |
-| Switch to Table view on that document | **~205 ms** |
-| Table scan-all on 20,005 rows | Completed in E2E within the 15 s test budget |
-| Prior large-file analyzer benchmark | 490 MB / 45M nodes in ~7.2 s (~68 MB/s), flat memory |
-| Main bundle | ~199 KB gzip; CodeMirror chunk ~133 KB gzip; schema worker ~148 KB (loaded on demand) |
+| Cold page load (load event) | ~317 ms (FCP ~184 ms, DCL ~124 ms) |
+| Open generated **6.87 MB** JSON → Valid JSON | **~1.30 s** |
+| Switch that document to Tree view | **~451 ms** |
+| Switch that document to Table view | **~330 ms** |
+| Built-in **17 MB / 100,000-record** sample generate → Valid JSON | **~0.80 s** |
+| Streaming analyzer, **20.16 MB / 2.24M nodes** file | Valid; **~4.1 s** end-to-end including Playwright file handoff |
+| Table scan-all, 20,005 rows | Completes inside E2E budget |
+| Prior large-file worker benchmark (reference, unchanged in this cycle) | 490 MB / 45M nodes in ~7.2 s (~68 MB/s), flat memory |
 
-These are local-machine measurements; they will vary by hardware and network. No performance regressions were observed in normal-size documents.
+No performance regressions or console errors were observed during these runs.
 
 ---
 
 ## 8. Security & privacy review
 
-- **Network:** loading the deployed app makes only first-party requests (document, JS, CSS, CodeMirror chunk) — no analytics, telemetry or third-party calls.
-- **Storage:** documents/settings/history stay in IndexedDB/local storage in the browser; nothing is uploaded.
-- **Share links:** compressed data is embedded in the URL hash; removing it revokes the link; no server copy exists.
-- **Imports/exports:** parsers run locally; external URL loading is user-initiated and subject to browser CORS.
-- **Headers:** production `_headers` verified live — immutable hashed assets, revalidated shell, `X-Content-Type-Options: nosniff`, referrer policy.
-- **CSP:** no restrictive CSP is set; the optional JavaScript query engine uses `new Function`, so a future strict CSP must allow `unsafe-eval` for that engine (documented). This is a documented trade-off, not a vulnerability by itself.
-- No secrets, tokens or credentials were committed to the repository.
+- **Network:** deployed app load makes only first-party requests (document, hashed JS/CSS, lazy CodeMirror chunk); no analytics, fonts, telemetry or third-party calls.
+- **Storage:** documents/undo history live in IndexedDB; settings in `localStorage`; nothing is uploaded.
+- **Share links:** gzip + base64url payload is embedded in the URL hash; successful load removes the hash; oversized links disable copy/share/preview; invalid hashes show an error and fall back to the welcome document. No server copy exists.
+- **Privacy headers:** production `_headers` verified live — immutable hashed assets, revalidated shell, `X-Content-Type-Options: nosniff`, referrer policy.
+- **Content safety:** JSON string values containing `<img onerror>`/`<script>` are rendered as text in Code/Tree/Form/Table; no injected elements or script execution; React escaping and CodeMirror rendering hold.
+- **Dependencies:** `npm audit --omit=dev`: 0 vulnerabilities.
+- **CSP:** no strict CSP is set; the optional JavaScript query engine uses `new Function`, so a future strict CSP must allow `unsafe-eval` for that engine. Documented trade-off.
+- No secrets, tokens or credentials are committed.
 
 ---
 
-## 9. Compatibility & responsive
+## 9. Compatibility & responsive matrix
 
 | Environment | Result |
 | --- | --- |
 | Chromium desktop 1280×800 | Pass |
 | Firefox desktop 1280×800 | Pass |
 | WebKit desktop 1280×800 | Pass |
-| Pixel 7 (Chromium, mobile/touch) | Pass |
-| iPhone 13 (WebKit, mobile/touch) | Pass |
-| 390 px layout | No horizontal overflow; compact header; 44 px tree rows |
-| Light/dark themes | Pass |
+| Pixel 7 (Chromium mobile/touch) | Pass |
+| iPhone 13 (WebKit mobile/touch) | Pass |
+| 320×568 narrow viewport | Pass after footer/tab wrap fixes (QA-18) |
+| 360×740, 390×844 phones | Pass |
+| 640×800, 768×1024 tablets | Pass with More tools menu (QA-19) |
+| 1024×768, 1280×800, 1440×900 laptops/desktops | Pass |
+| Light / dark / system themes | Pass |
 
-Physical iOS/Android hardware remains untested (see residual items). The WebKit + iPhone 13 and Chromium + Pixel 7 emulations exercise the mobile engines and touch/coarse-pointer behavior.
+Physical iOS/Android hardware was not available. Mobile coverage uses Playwright device emulation for touch/coarse-pointer behaviour, long-press, tap interactions and responsive viewports.
 
 ---
 
-## 10. Findings summary
+## 10. Findings & fixes
+
+### Previous QA cycle (2026-12-15) — resolved
+
+| ID | Severity | Finding | Resolution |
+| --- | --- | --- | --- |
+| QA-1 | High | Form inputs unlabelled; sub-24px controls (Form Lighthouse 0.90) | Explicit accessible names, ≥24px targets; Form 100 |
+| QA-2 | Medium | Table cells mouse-only with no accessible names | Keyboard-focusable cells, Enter/Space edit, descriptive names |
+| QA-3 | Medium | Convert/Share inputs unlabelled (0.94); string-editor/goto inputs | Labels added; all audited dialogs 100 |
+| QA-4 | Low | Compare showed “No differences” with no second document | Guided empty state |
+| QA-5 | Low | Form key rename mouse-only | F2 support + `aria-keyshortcuts` |
+| QA-6 | Low | Open menu `aria-hidden` focusable descendants | Non-modal menus; menu-open Lighthouse 100 |
+| QA-7 | Low | No reduced-motion handling | `prefers-reduced-motion` styles |
+| QA-8 | Info | Table lacks full grid/row/columnheader semantics | Accepted residual |
+| QA-9 | Info | Physical devices unavailable | Mobile/touch emulation used |
+| QA-10 | Info | No CSP; JS query engine needs `unsafe-eval` | Documented |
+| QA-11 | Info | Lighthouse tooling here lacks Performance score | Manual timing benchmarks recorded |
+| QA-12 | Info | Undo snapshots persisted only ≤512 KB; tree-only pending edits need sync | Documented |
+| QA-13 | Low | CodeMirror search panel (vendor z-index 300/500) painted above modals | `.cm-panels` z 20, `.cm-tooltip` z 30; regression test |
+
+### QA cycle 2 (2026-12-16) — all fixed
 
 | ID | Severity | Area | Finding | Resolution |
 | --- | --- | --- | --- | --- |
-| QA-1 | High | Accessibility / Form | Inputs had no accessible labels; target-size audit failed; Form Lighthouse 0.90 | Fixed with explicit names and ≥24 px targets; Form now 100 |
-| QA-2 | Medium | Accessibility / Table | Editable cells were mouse-only and had no accessible names | Fixed: keyboard focus, Enter/Space edit, descriptive ARIA names |
-| QA-3 | Medium | Accessibility / Dialogs | Convert and Share inputs unlabelled (0.94); string-editor/goto inputs also needed names | Fixed; all audited to 100 |
-| QA-4 | Low | UX / Compare | With one document open, Compare showed “No differences” with no target selected | Fixed: guided empty state |
-| QA-5 | Low | Accessibility / Form | Renaming keys required a double-click (mouse only) | Fixed with F2 + keyboard shortcut metadata |
-| QA-6 | Low | Accessibility / Menus | Open dropdown menu triggered `aria-hidden` focusable-descendant audit | Fixed via non-modal menus; menu-open Lighthouse 100 |
-| QA-7 | Low | UX / Motion | No reduced-motion handling | Fixed with `prefers-reduced-motion` styles |
-| QA-8 | Info | Accessibility / Table | No full table/grid/row semantic roles | Accepted residual; keyboard cell editing and names are available |
-| QA-9 | Info | Compatibility | Physical devices not available in this environment | Covered by iPhone/Pixel device-emulation; physical pass recommended before a large mobile launch |
-| QA-10 | Info | Security | No CSP; JS query engine needs `unsafe-eval` under strict CSP | Documented limitation |
-| QA-11 | Info | Performance | Lighthouse tooling in this environment does not produce a performance score | Measured real interactions manually (section 7) |
-| QA-12 | Info | Persistence | Undo snapshot history limited to documents ≤512 KB; physical tree-only pending edits persist after syncing | Documented limits in README |
-| QA-13 | Low | UI / Code search panel | CodeMirror search panel used vendor z-index 300/500, painting above Settings/Keyboard shortcuts dialogs while open | Fixed: `.cm-panels` z-index 20 and `.cm-tooltip` z-index 30, below side panel/modal layers; regression E2E added |
+| QA-14 | High | UI / Form mobile | Form card/workspace min-content expanded to 450px at a 390px viewport; input/action rows clipped off-screen | `min-w-0` on Workspace root, Form root and scroller; full-width card restored |
+| QA-15 | High | UI / Tree search mobile | Search input collapsed to 0px; controls overflowed, Close search clipped off-screen on phones | Wrapping search row, full-basis input below `sm`, replace-row padding/min-width fixes |
+| QA-16 | High | Touch / Form | Duplicate/Remove/Move row actions stayed `opacity:0` without hover and were unusable on touch; keyboard focus also stayed invisible (Form & Table) | Coarse-pointer actions visible + 28px targets; `group-focus-within` reveal; focus rings; 24–28px action buttons |
+| QA-17 | High | Settings | Font size setting did not affect the editor (external `.cm-editor { font-size: inherit }` overrode CodeMirror theme); hint also claimed tree support that did not exist | Removed override; em-scaled line numbers; hint now Code editor font size; regression test |
+| QA-18 | High | Dialogs mobile | Analyze footer actions rendered at negative x (off-screen) at 390/320px; Share buttons overflowed at 320px; Open dialog tabs overflowed at 320px | Wrapping modal footers/shared rows; Analyze caption `lg+` only; wrapping Open tabs; 320px + mobile E2E tests |
+| QA-19 | High | Mobile/tablet tool access | Below `lg` (1024px) Format/Repair/Tools/Command palette were inaccessible; 640–1023px had neither desktop toolbar nor More tools | Compact **More tools** menu for all `<lg`: Undo/Redo, Format submenu, Repair JSON, Text tools submenu, Query/Schema/Statistics, Split, Command palette, Keyboard shortcuts; panels folded into it; max-height scrollable menus |
+| QA-20 | Medium | Documents | Duplicating a tab while Tree edits were unsaved (`treeDirty`) or code typing pending copied stale text | `duplicateDocument` awaits `outputText` (flush + serialize) before copying; regression test |
+| QA-21 | Medium | Convert dialog | Invalid doc export displayed an error string in the output box while Copy/Download stayed enabled; switching to Import during an in-flight export could leave `busy` stuck | Explicit error state/alert, actions disabled on error, busy reset on direction switch; regression test |
+| QA-22 | Medium | Open dialog | Choosing a >128 MB file via Open → File opened the analyzer dialog and `handleFile` immediately closed it | Removed clobbering `close()`; analyzer dialog stays open |
+| QA-23 | Medium | Schema/Query state | Schema error markers persisted after switching documents/editing schema, and in-flight query/schema requests could apply to another document | Marker ownership refs + cleanup; request tokens guard async results; regression test |
+| QA-24 | Medium | Compare | Text-mode “Ignore whitespace” only trimmed line edges (jsdiff line option), so `{ "a" : 1 }` still differed from `{"a":1}` | Comparator strips all intra-line whitespace (and lowercases when Ignore case); regression test |
+| QA-25 | Medium | Empty workspace | “Open URL” button (and `doc.url` command definition) opened the dialog on the File tab | Sets `openDialogTab('url')` before opening; regression test |
+| QA-26 | Low | Table accessibility | RawNumber/raw-decimal cells exposed an empty accessible label (`typeof object` branch); nested drill buttons had only `[ n ]` names | `isRawNumber` handled first in label builder; contextual `Open …` drill labels; `min-h-6` |
+| QA-27 | Low | Table mobile | Footer helper text clipped hard at 320px | Truncating flex item with ellipsis |
+| QA-28 | Low | Tree mobile | Expand/Collapse/Add/Search toolbar overlapped the root row on phones | Toolbar/search bar become static flow children below `sm`, in a dedicated row above the tree; geometry regression |
+| QA-29 | Low | Tree accessibility | Search button had no accessible name below `md` (text hidden, icon only) | Added `aria-label="Search in document"` |
+| QA-30 | Low | Tabs | Document tabs were not keyboard-focusable/navigable; inactive close button hidden on coarse pointers; tab close target was 20px | Roving tab index, ArrowLeft/Right, F2 rename, focus-visible close, 24px target, coarse-pointer X for dirty active tab; keyboard + touch E2E |
+| QA-31 | Low | Share dialog | “Share…” remained enabled for links over the 4 MB soft limit (Copy/Preview disabled) | Disabled when `tooLong` or no link |
+| QA-32 | Low | Touch targets | CodeMirror search buttons (~20–28px) and labels were below comfortable touch size; share row/buttons needed wrap | Coarse-pointer min-height 32px for CM search controls; wrapping share actions; 320px E2E check |
 
 No open P0, P1 or P2 defects.
 
 ---
 
-## 11. Exit criteria & verdict
+## 11. Residual issues & limitations
 
-- [x] Typecheck and production build pass.
-- [x] 150/150 unit tests pass.
-- [x] 76/76 Playwright tests pass across Chromium, Firefox, WebKit and two mobile/touch profiles.
-- [x] All audited surfaces score 100 for Lighthouse Accessibility, Best Practices and SEO.
-- [x] No P0/P1/P2 defects open; fixes verified in the production build.
-- [x] Privacy review shows only first-party requests and no server-side storage.
-- [x] No layout overflow at desktop or phone widths; touch paths verified by emulation.
-- [x] Git-connected Cloudflare Pages deployment is live and automatic.
-
-**Verdict: production-ready.** Residual items are low-risk, documented, and can be scheduled as normal follow-up work.
+| Ref | Severity | Item | Status / mitigation |
+| --- | --- | --- | --- |
+| R-1 | Info | Physical iOS/Android hardware testing unavailable | Covered by Pixel 7 / iPhone 13 emulation, touch/coarse-pointer tests and 320–1440px geometry audits; recommend a physical smoke pass before large mobile launch |
+| R-2 | Info | Table is a virtualized `div` grid; editable cells are buttons, not full ARIA grid/row/columnheader roles | Keyboard editing and descriptive names available; full grid semantics is a future enhancement |
+| R-3 | Info | No strict CSP; optional JavaScript query engine needs `unsafe-eval` | Documented trade-off; other engines work without it |
+| R-4 | Info | Undo snapshot history persisted across reloads only for docs ≤512 KB; pending tree-only edits require sync | Documented limits (`src/lib/limits.ts`, README) |
+| R-5 | Info | Raw decimals are approximated as doubles inside third-party query engines/schema/non-JSON exports and third-party import formats have numeric limits | Documented; app format/serialize path is lossless |
+| R-6 | Info | Font size setting applies to the code editor; tree/form/table keep fixed touch-friendly density | Settings hint corrected to match; documented |
+| R-7 | Info | Open dialog conversion silently falls back to raw text when a non-JSON extension fails conversion | Rare malformed-file case; invalid JSON is reported in the editor and Repair remains available |
+| R-8 | Info | Persistence >128 MB / history trimming and huge-document analyzer limits are bounded by design | Documented; session warning for >128 MB |
 
 ---
 
-## 12. Reproduce
+## 12. Exit criteria & verdict
+
+- [x] Typecheck clean and production build succeeds.
+- [x] **150/150 unit tests** pass.
+- [x] **106/106 Playwright tests** pass across Chromium, Firefox, WebKit and two mobile/touch device profiles (desktop 32 × 3 = 96; mobile 5 × 2 = 10).
+- [x] All audited surfaces score 100 for Lighthouse Accessibility, Best Practices and SEO; keyboard/touch checks pass.
+- [x] No open P0/P1/P2 defects; all QA cycle 2 findings fixed with regression coverage where practical.
+- [x] Responsive audit passes at 320–1440px; dialog actions/tabs stay on-screen at 320px; header exposes tools at all widths via toolbar or More tools.
+- [x] Privacy/security review passes: first-party-only network, local storage, safe hash links, XSS text handling, 0 vulnerable production dependencies.
+- [x] Performance meets interactive expectations on generated 6.9 MB and 17 MB samples and a 20.2 MB analyzer file.
+- [x] Git-connected Cloudflare Pages deployment live and automatic from `main`.
+
+**Verdict: production-ready.** Residual items are low-risk, documented, and suitable for normal follow-up work.
+
+---
+
+## 13. Reproduce
 
 ```bash
 npm ci
 npm run typecheck
-npm test
+npm test                 # Vitest: 150 tests
 npx playwright install chromium firefox webkit
-npm run test:e2e        # builds the app and starts an isolated preview server
+npm run test:e2e         # Playwright: 106 tests across 5 projects (builds + previews production bundle)
 npm run build
-npm run preview         # then run Lighthouse against the listed views/dialogs
+npm run preview          # serve production build for manual/Lighthouse checks
+npm audit --omit=dev --audit-level=high
 ```
 
-Manual reference screenshots and production evidence live in the QA session report and `AUDIT.md`.
+Manual Lighthouse checklist: Code/Tree/Form/Table views; open/close Query, Schema and Stats panels; Settings, Keyboard shortcuts, About, Go-to, Command palette, Open (all tabs), Convert, Compare, Share, String editor and Analyze dialogs.
+
+---
+
+## 14. Evidence summary
+
+- E2E: `e2e/app.spec.ts` (8), `e2e/qa.spec.ts` (24), `e2e/mobile.spec.ts` (5) — all passing on the projects listed in `playwright.config.ts`.
+- Live deployed URL: https://jsonstudio.pages.dev/; source: https://github.com/buddhimaaushan/jsonstudio.
+- CI: GitHub Actions workflow `.github/workflows/ci.yml` (typecheck, unit, build, all Playwright projects) green on `main` after QA fixes.
+- Deployment: Cloudflare Pages project `jsonstudio` connected to `main`; `_headers` and asset caching verified live.
+- Temporary exploratory scripts/screenshots for this QA cycle live outside the repository; the durable regression coverage is in the committed E2E/unit suites.

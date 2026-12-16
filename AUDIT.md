@@ -177,6 +177,28 @@ Follow-up from visual QA:
 
 Automated evidence after the fixes: **150/150 unit tests**, **76/76 Playwright tests** across Chromium/Firefox/WebKit + Pixel 7/iPhone 13 profiles, Lighthouse 100 Accessibility/Best Practices/SEO on Code/Tree/Form/Table and all audited dialogs. Residual findings (P3/Info) are listed in `QA.md`; no P0/P1/P2 issues are open.
 
+## Ninth pass — QA cycle 2: responsive, touch, accessibility & edge-case audit
+
+A second full QA pass against the production build is documented in [`QA.md`](./QA.md) (cycle 2, 2026-12-16). It re-ran all automated suites, audited 320–1440px layouts and dialogs, and exercised deeper functional and touch flows.
+
+Fixed in this pass:
+
+- **Mobile/tablet tool access (QA-19):** below `lg` (1024px), Format/Repair/Text tools/Command palette were unreachable and 640–1023px had no More tools at all. Added a scrollable compact **More tools** menu for all `<lg` with Format and Text tools submenus, Repair JSON, command palette and panel toggles; folded Query/Schema/Statistics into it below `lg`.
+- **Mobile tree search (QA-15, QA-28, QA-29):** search input collapsed to 0px and controls ran off-screen; toolbar overlapped the root row. Small screens now get a static toolbar/search row with a full-width input, wrapping controls, and an `aria-label` on the search button.
+- **Form layout and hidden row actions (QA-14, QA-16):** Form widened the workspace to 450px at a 390px viewport and clipped row actions; actions were also hover-only/invisible on touch and invisible during keyboard focus. Fixed via `min-w-0` on Workspace/Form, coarse-pointer visible actions with ≥28px targets, `group-focus-within` reveal and focus rings; Table row actions are 24–28px too.
+- **Phone dialog overflow (QA-18):** Analyze footer actions rendered at negative x at 390/320px, Share buttons overflowed at 320px and Open dialog tabs overflowed at 320px. Modal footers/rows now wrap; Analyze limit caption is `lg+`; Open tabs wrap; tested at 320px and mobile projects.
+- **Font size setting (QA-17):** CodeMirror font size was overridden by `.cm-editor { font-size: inherit }`; removed the override, scaled line numbers in `em`, and corrected the hint to “Code editor font size”.
+- **Duplicate document (QA-20):** duplicating a tab with unsaved Tree edits or pending code typing copied stale text; now awaits `outputText` (flush + serialize) first.
+- **Convert dialog error state (QA-21):** invalid JSON export put the error text in the output box while Copy/Download stayed enabled, and switching to Import mid-export could leave `busy` stuck. Added an explicit alert, disabled actions on error, and reset busy on direction switch.
+- **Oversized file handoff (QA-22):** choosing a >128 MB file through Open → File switched to the analyzer and immediately closed it; removed the clobbering `close()`.
+- **Schema/Query state ownership (QA-23):** schema error markers persisted across document switches/schema edits, and in-flight query/schema results could land on another document; added marker ownership cleanup and request tokens.
+- **Compare line options (QA-24):** “Ignore whitespace” only trimmed line edges; comparator now ignores all intra-line whitespace (plus optional case).
+- **Empty workspace Open URL (QA-25):** button opened the dialog on the File tab; now opens the URL tab.
+- **Table accessibility & polish (QA-26, QA-27):** lossless RawNumber cells had empty accessible names; fixed and added contextual `Open …` names on nested-value drill buttons (24px min height). Footer helper text truncates at 320px.
+- **Tabs & touch targets (QA-30–QA-32):** document tabs now roving-focusable with ArrowLeft/Right switching, F2 rename, 24px focus-visible close buttons and visible close X on coarse pointers; CM search controls are ≥32px on touch; Share is disabled for too-long links.
+
+Evidence after this cycle: **150/150 unit tests**, **106/106 Playwright tests** (desktop 32 × Chromium/Firefox/WebKit = 96; mobile 5 × Pixel 7/iPhone 13 = 10), clean typecheck/build, `npm audit --omit=dev` 0 vulnerabilities, 42 viewport/dialog geometry checks clean, Lighthouse 100 Accessibility/Best Practices/SEO on the final deployed build, and first-party-only network traffic.
+
 ## Open findings & limitations
 
 | # | Severity | Area | Finding | Recommendation |

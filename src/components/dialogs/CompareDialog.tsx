@@ -164,10 +164,27 @@ export function CompareDialog() {
           return;
         }
         const { diffLines } = await import('diff');
-        const options = {
-          ignoreWhitespace,
-          ...(ignoreCase ? { comparator: (left: string, right: string) => left.toLowerCase() === right.toLowerCase() } : {}),
+        // jsdiff's line `ignoreWhitespace` only trims each line's edges. Use a comparator so
+        // the UI option ignores all whitespace within a line (and optionally letter case).
+        type LineOptions = NonNullable<Parameters<typeof diffLines>[2]> & {
+          comparator?: (left: string, right: string) => boolean;
         };
+        const options: LineOptions = {};
+        if (ignoreWhitespace || ignoreCase) {
+          options.comparator = (left, right) => {
+            let a = left;
+            let b = right;
+            if (ignoreWhitespace) {
+              a = a.replace(/\s+/g, '');
+              b = b.replace(/\s+/g, '');
+            }
+            if (ignoreCase) {
+              a = a.toLowerCase();
+              b = b.toLowerCase();
+            }
+            return a === b;
+          };
+        }
         const result = diffLines(leftText, rightValue, options) as Part[];
         if (cancelled) return;
         setParts(result);

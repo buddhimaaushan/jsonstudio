@@ -60,7 +60,15 @@ export function EmptyWorkspace() {
             <Button variant="secondary" icon={<FilePlus2 />} onClick={() => newDocument()}>
               New document
             </Button>
-            <Button variant="ghost" icon={<Globe />} onClick={() => useAppStore.getState().setDialog('open')}>
+            <Button
+              variant="ghost"
+              icon={<Globe />}
+              onClick={() => {
+                const store = useAppStore.getState();
+                store.setOpenDialogTab('url');
+                store.setDialog('open');
+              }}
+            >
               Open URL
             </Button>
           </div>

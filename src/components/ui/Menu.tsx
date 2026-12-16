@@ -42,7 +42,7 @@ function renderItems(N: Namespace, items: MenuItem[], onClose: () => void): Reac
             <ChevronRight className="ml-2 h-3.5 w-3.5 text-fg-subtle" />
           </N.SubTrigger>
           <N.Portal>
-            <N.SubContent className="z-50 min-w-[180px] rounded-lg border border-line bg-surface-2 p-1 shadow-panel animate-pop-in">
+            <N.SubContent className="z-50 max-h-[70vh] min-w-[180px] overflow-y-auto rounded-lg border border-line bg-surface-2 p-1 shadow-panel animate-pop-in">
               {renderItems(N, item.items, onClose)}
             </N.SubContent>
           </N.Portal>
@@ -91,7 +91,7 @@ export function ActionMenu({
         <DropdownMenu.Content
           align={align}
           sideOffset={6}
-          className={cn('z-50 min-w-[200px] rounded-lg border border-line bg-surface-2 p-1 shadow-panel animate-pop-in', contentClassName)}
+          className={cn('z-50 max-h-[70vh] min-w-[200px] overflow-y-auto rounded-lg border border-line bg-surface-2 p-1 shadow-panel animate-pop-in', contentClassName)}
         >
           {renderItems(DropdownMenu, items, () => {})}
         </DropdownMenu.Content>
@@ -105,7 +105,7 @@ export function RowContextMenu({ children, items }: { children: ReactNode; items
     <ContextMenu.Root modal={false}>
       <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
       <ContextMenu.Portal>
-        <ContextMenu.Content className="z-50 min-w-[200px] rounded-lg border border-line bg-surface-2 p-1 shadow-panel animate-pop-in">
+        <ContextMenu.Content className="z-50 max-h-[70vh] min-w-[200px] overflow-y-auto rounded-lg border border-line bg-surface-2 p-1 shadow-panel animate-pop-in">
           {renderItems(ContextMenu, items, () => {})}
         </ContextMenu.Content>
       </ContextMenu.Portal>

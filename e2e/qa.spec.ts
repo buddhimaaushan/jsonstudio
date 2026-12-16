@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 async function openApp(page: Page): Promise<void> {
@@ -295,5 +295,201 @@ test.describe('QA: tools, panels and data operations', () => {
     await expect(dialog).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
+
+    // Font size affects the editor, line numbers can be hidden, and both persist; reset restores defaults.
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    const slider = settings.getByRole('slider', { name: 'Font size' });
+    await slider.focus();
+    for (let index = 0; index < 6; index++) await page.keyboard.press('ArrowRight');
+    await expect(slider).toHaveValue('20');
+    await settings.getByRole('switch', { name: 'Line numbers' }).click();
+    await settings.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.locator('.cm-editor')).toHaveCSS('font-size', '20px');
+    await expect(page.locator('.cm-lineNumbers')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText('Valid JSON')).toBeVisible();
+    await expect(page.locator('.cm-editor')).toHaveCSS('font-size', '20px');
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const resetDialog = page.getByRole('dialog', { name: 'Settings' });
+    await resetDialog.getByRole('button', { name: 'Reset to defaults' }).click();
+    await resetDialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.locator('.cm-editor')).toHaveCSS('font-size', '14px');
+    await expect(page.locator('.cm-lineNumbers')).toHaveCount(1);
+  });
+
+  test('keyboard focus reveals row actions and document tabs support keyboard navigation', async ({ page }) => {
+    await openApp(page);
+    await switchView(page, 'Table');
+    const tableActions = page.locator('.table-row-actions').first();
+    await tableActions.getByRole('button', { name: 'Remove' }).focus();
+    await expect(tableActions).toHaveCSS('opacity', '1');
+
+    await switchView(page, 'Form');
+    const formActions = page.locator('.form-row-actions').first();
+    await formActions.getByRole('button', { name: 'Duplicate' }).focus();
+    await expect(formActions).toHaveCSS('opacity', '1');
+
+    await page.getByRole('button', { name: 'Open document' }).click();
+    await page.getByRole('menuitem', { name: 'employees.json' }).click();
+    await expect(page.getByText('Valid JSON')).toBeVisible();
+    const tabs = page.locator('div[role=tablist] > div[role=tab]');
+    await tabs.filter({ hasText: 'employees.json' }).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(tabs.filter({ hasText: 'welcome.json' })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('F2');
+    await expect(tabs.locator('input')).toBeVisible();
+    await tabs.locator('input').fill('renamed.json');
+    await tabs.locator('input').press('Enter');
+    await expect(tabs.filter({ hasText: 'renamed.json' })).toBeVisible();
+  });
+
+  test('schema issue markers clear after switching documents', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Schema validation' }).click();
+    const aside = page.locator('aside');
+    await aside.locator('textarea').fill(JSON.stringify({ type: 'object', properties: { welcome: { type: 'number' } }, required: ['missing'] }));
+    await aside.getByRole('button', { name: 'Validate', exact: true }).click();
+    await expect(aside.getByText('2 issues')).toBeVisible();
+    await switchView(page, 'Tree');
+    await expect(page.locator('[role=treeitem] [aria-label="Schema error"]').first()).toBeVisible();
+    await newDocument(page);
+    await expect(page.getByText('This document is empty')).toBeVisible();
+    await page.locator('div[role=tablist] > div[role=tab]').filter({ hasText: 'welcome.json' }).click();
+    await expect(page.locator('[role=tree]')).toBeVisible();
+    await expect(page.locator('[role=treeitem] [aria-label="Schema error"]')).toHaveCount(0);
+  });
+
+  test('text compare ignores internal whitespace and letter case', async ({ page }) => {
+    await openApp(page);
+    await replaceDocument(page, '{"welcome":"JSON Studio"}');
+    await expect(page.getByText('Valid JSON')).toBeVisible();
+    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('menuitem', { name: /Compare documents/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare documents' });
+    await dialog.getByRole('tab', { name: 'Pasted text' }).click();
+    const box = dialog.locator('textarea');
+    await box.fill('{"welcome":"json studio"}');
+    await dialog.getByRole('tab', { name: 'Text lines' }).click();
+    await expect(dialog).toContainText('−1');
+    await dialog.getByRole('switch', { name: 'Ignore case' }).click();
+    await expect(dialog).toContainText('−0');
+    await expect(dialog).toContainText('identical');
+
+    // Internal spacing differs (edge trimming alone would not match these lines).
+    await box.fill('{ "welcome" : "JSON Studio" }');
+    await expect(dialog).toContainText('−1');
+    await dialog.getByRole('switch', { name: 'Ignore whitespace' }).click();
+    await expect(dialog).toContainText('−0');
+    await expect(dialog).toContainText('identical');
+    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
+  });
+
+  test('converter reports invalid JSON and disables export actions', async ({ page }) => {
+    await openApp(page);
+    await newDocument(page);
+    const editor = page.locator('.cm-content');
+    await editor.click();
+    await page.keyboard.insertText('{"a": }');
+    await expect(page.locator('footer button.text-err')).toBeVisible();
+    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('menuitem', { name: /Convert/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Convert a document' });
+    await expect(dialog.getByRole('alert')).toContainText('must be valid JSON');
+    await expect(dialog.getByRole('button', { name: 'Copy', exact: true })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Download', exact: true })).toBeDisabled();
+    await dialog.getByRole('button', { name: /^Import$/ }).click();
+    await dialog.locator('textarea').fill('name: ok\n');
+    const importButton = dialog.getByRole('button', { name: 'Import as new document' });
+    await expect(importButton).toBeEnabled();
+    await importButton.click();
+    await expect(page.getByText('Valid JSON')).toBeVisible();
+    await expect(page.locator('.cm-content')).toContainText('"name": "ok"');
+  });
+
+  test('duplicating a tab copies unsaved tree edits', async ({ page }) => {
+    await openApp(page);
+    await switchView(page, 'Tree');
+    const row = page.locator('[role=treeitem]').filter({ hasText: /^welcome\s*:\s*JSON Studio$/ });
+    await row.click();
+    await page.keyboard.press('Enter');
+    const input = page.locator('[role=tree] input').first();
+    await input.fill('Duplicate QA');
+    await input.press('Enter');
+    await page.locator('div[role=tablist] > div[role=tab]').first().click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+    await expect(page.locator('div[role=tablist] > div[role=tab]')).toHaveCount(2);
+    await switchView(page, 'Code');
+    await expect(page.locator('.cm-content')).toContainText('"welcome": "Duplicate QA"');
+  });
+
+  test('table exposes exact lossless numbers in accessible cell names and order', async ({ page }) => {
+    await openApp(page);
+    await replaceDocument(page, '[{"v":2},{"v":10},{"v":123456789012345678901234567890},{"v":0.1234567890123456789012345}]');
+    await expect(page.getByText('Valid JSON')).toBeVisible();
+    await switchView(page, 'Table');
+    await page.getByRole('button', { name: /^v/ }).first().click();
+    const cells = page.locator('[role=button][aria-label^="Edit v:"]');
+    await expect(cells).toHaveCount(4);
+    await expect(cells.first()).toHaveAttribute('aria-label', /0\.1234567890123456789012345/);
+    expect(await cells.evaluateAll((elements) => elements.map((element) => element.getAttribute('aria-label')))).toEqual([
+      'Edit v: 0.1234567890123456789012345',
+      'Edit v: 2',
+      'Edit v: 10',
+      'Edit v: 123456789012345678901234567890',
+    ]);
+  });
+
+  test('empty workspace Open URL button opens the URL tab', async ({ page }) => {
+    await openApp(page);
+    await command(page, 'Close all documents');
+    await expect(page.locator('div[role=tablist] > div[role=tab]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Open URL', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Open a document' });
+    await expect(dialog.locator('input[placeholder="https://api.example.com/data.json"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+  });
+
+  test('narrow phone dialogs keep all tabs and footer actions on screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openApp(page);
+    const within = async (locator: Locator) => {
+      await expect(locator).toBeVisible();
+      const box = await locator.boundingBox();
+      expect(box).not.toBeNull();
+      const viewport = page.viewportSize()!;
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 1);
+    };
+
+    await page.getByRole('button', { name: 'Open document' }).click();
+    await page.getByRole('menuitem', { name: /Open from URL/ }).click();
+    let dialog = page.getByRole('dialog', { name: 'Open a document' });
+    for (const label of ['File', 'URL', 'Paste', 'Samples']) {
+      await within(dialog.getByRole('button', { name: label, exact: true }));
+    }
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('menuitem', { name: /Share link…/ }).click();
+    dialog = page.getByRole('dialog', { name: 'Share this document' });
+    await expect(dialog.locator('input')).not.toHaveValue('');
+    for (const label of ['Copy link', 'Share…', 'Preview']) {
+      await within(dialog.getByRole('button', { name: label, exact: true }));
+    }
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Open document' }).click();
+    const chooserPromise = page.waitForEvent('filechooser');
+    await page.getByRole('menuitem', { name: /Analyze large JSON file/ }).click();
+    const chooser = await chooserPromise;
+    await chooser.setFiles({ name: 'small.json', mimeType: 'application/json', buffer: Buffer.from('[{"a":1},{"b":2}]') });
+    dialog = page.getByRole('dialog', { name: 'Analyze large JSON' });
+    await expect(dialog.getByText('valid', { exact: true })).toBeVisible();
+    for (const label of ['Copy summary', 'Download report', 'Open in editor', 'Close']) {
+      await within(dialog.getByRole('button', { name: label, exact: true }).last());
+    }
+    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
   });
 });

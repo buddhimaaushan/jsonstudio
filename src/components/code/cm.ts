@@ -43,7 +43,7 @@ export const jsonTheme: Extension = EditorView.theme(
       backgroundColor: 'var(--accent-soft-strong) !important',
     },
     '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--fg-subtle)', borderRight: '1px solid var(--line)' },
-    '.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 14px', minWidth: '36px', fontSize: '12px' },
+    '.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 14px', minWidth: '36px', fontSize: '0.85em' },
     '.cm-activeLine': { backgroundColor: 'var(--surface-hover)' },
     '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--fg-muted)' },
     '.cm-matchingBracket': { backgroundColor: 'var(--accent-soft-strong) !important', color: 'inherit !important', outline: 'none' },

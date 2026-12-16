@@ -28,20 +28,20 @@ export function Modal({ open, onOpenChange, title, description, children, footer
             className,
           )}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+          <div className="flex items-start justify-between gap-4 border-b border-line px-4 py-4 sm:px-5">
             <div className="min-w-0">
               <Dialog.Title className="text-base font-semibold text-fg">{title}</Dialog.Title>
               {description && <Dialog.Description className="mt-1 text-sm text-fg-muted">{description}</Dialog.Description>}
             </div>
             <Dialog.Close
-              className="rounded-md p-1 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg focus-ring"
+              className="shrink-0 rounded-md p-1 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg focus-ring"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
             </Dialog.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="flex items-center justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">{children}</div>
+          {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3 sm:px-5">{footer}</div>}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

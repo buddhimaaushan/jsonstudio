@@ -33,7 +33,7 @@ A fast, beautiful, **100% client-side** JSON workspace – an alternative to jso
 - **Queries** – JSONPath, JMESPath or JavaScript, with JSONPath results revealing in the tree
 - **Statistics** – node counts, depth, key counts, number ranges, longest string and more
 - **Command palette** (`Ctrl/⌘ K`) with every action, global keyboard shortcuts, context menus
-- Dark & light themes, font size, indentation, page size, line wrap and more
+- Dark & light themes, code font size, indentation, page size, line wrap and more
 - **Large-file analyzer** – local files (including those too large for the editor) and remote URLs are streamed through a worker at ~70 MB/s (validated: 490 MB / 45M nodes in ~7 s), reporting validity, node statistics and **duplicate keys** (with sample JSONPaths, decoded keys and byte offsets) without building objects; the result can be copied or downloaded as a JSON report. URL streams have a 30 s connect timeout and a 30 s inactivity (stall) timeout, and an analyzed URL that fits the editing limit can be opened in the editor from the analyzer dialog. Editor documents above 2 M characters get their duplicate-key warnings from a background worker after parsing
 - Automatic session restore (IndexedDB) and share-link loading
 
@@ -61,7 +61,7 @@ npm run test:e2e   # Playwright browser smoke tests against the production build
 npm run typecheck  # TypeScript check
 ```
 
-`npm run test:e2e` builds the app, serves it with `vite preview` and runs the Playwright suite: desktop tests on **Chromium, Firefox and WebKit** (every view, unified/split-view undo, labelled Minify undo, lossless numbers, analyzer duplicate paths + report download, draft 2020-12 schema validation, cross-reload undo history) and touch tests on emulated **Pixel 7 (Chromium)** and **iPhone 13 (WebKit)** (coarse-pointer 44 px rows, larger tap targets, long-press context menu, grip touch-drag reordering). Install browsers once with `npx playwright install chromium firefox webkit`.
+`npm run test:e2e` builds the app, serves it with `vite preview` and runs the **106-test** Playwright suite: 32 desktop tests on each of **Chromium, Firefox and WebKit** (all views, split-view resize, unified/cross-reload undo, lossless numbers, analyzer file/URL runs, draft 2020-12 schema, converters, query engines, search/replace, table/form editing, compare options, share links, close confirmations, session restore, keyboard tabs, responsive/320px dialogs) and 5 touch tests on emulated **Pixel 7 (Chromium)** and **iPhone 13 (WebKit)** (coarse-pointer rows and targets, long-press context menu, grip touch-drag, More tools touch formatting access, visible Form row actions, usable mobile tree search and phone dialog footers). Install browsers once with `npx playwright install chromium firefox webkit`.
 
 GitHub Actions CI (`.github/workflows/ci.yml`) runs the typecheck, unit tests, production build and the full Playwright suite (all three engines) on every push and pull request.
 

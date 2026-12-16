@@ -110,4 +110,104 @@ test.describe('mobile & touch (emulated coarse pointer)', () => {
     expect(orderAfter[0]).toBe(orderBefore[0]); // root stays first
     expect(orderAfter[1].startsWith('try')).toBe(true); // moved from last child to first child
   });
+
+  test('compact More tools gives touch access to formatting, repair and command palette', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'More tools' }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toContainText('Format');
+    await expect(menu).toContainText('Repair JSON');
+    await expect(menu).toContainText('Text tools');
+    await expect(menu).toContainText('Command palette');
+    await page.getByRole('menuitem', { name: /^Format/ }).click();
+    await page.getByRole('menuitem', { name: /Minify/ }).click();
+    await expect(page.getByText('Document minified')).toBeVisible();
+    await expect(page.locator('.cm-line')).toHaveCount(1);
+  });
+
+  test('touch reveals form row actions and keeps tree search usable', async ({ page }) => {
+    await openApp(page);
+    await switchViewMobile(page, 'Form');
+    const actions = page.locator('.form-row-actions').first();
+    await expect(actions).toHaveCSS('opacity', '1');
+    const formLayout = await page.evaluate(() => {
+      const card = document.querySelector('div.mx-auto.max-w-4xl')?.getBoundingClientRect();
+      return { overflow: document.documentElement.scrollWidth - window.innerWidth, right: card?.right ?? 0, viewport: window.innerWidth };
+    });
+    expect(formLayout.overflow).toBeLessThanOrEqual(1);
+    expect(formLayout.right).toBeLessThanOrEqual(formLayout.viewport + 1);
+    const row = page.getByRole('button', { name: 'welcome', exact: true }).locator('xpath=ancestor::div[contains(@class,"group")][1]');
+    await row.getByRole('button', { name: 'Remove' }).tap();
+    await switchViewMobile(page, 'Code');
+    await expect(page.locator('.cm-content')).not.toContainText('"welcome": "JSON Studio"');
+
+    await switchViewMobile(page, 'Tree');
+    await page.getByRole('button', { name: 'Search in document' }).tap();
+    const search = page.getByPlaceholder('Search in document…');
+    await expect(search).toBeVisible();
+    const box = await search.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThan(150);
+    const closeBox = await page.getByRole('button', { name: 'Close search' }).boundingBox();
+    const viewportWidth = page.viewportSize()?.width ?? 0;
+    expect(closeBox).not.toBeNull();
+    expect(closeBox!.x).toBeGreaterThanOrEqual(0);
+    expect(closeBox!.x + closeBox!.width).toBeLessThanOrEqual(viewportWidth + 1);
+    await search.fill('private');
+    await expect(page.getByText('1 / 1')).toBeVisible();
+    await page.getByRole('button', { name: 'Close search' }).tap();
+    const treeLayout = await page.evaluate(() => {
+      const root = document.querySelector('[role=treeitem]')?.getBoundingClientRect();
+      const toolbar = document.querySelector('.toolbar-search')?.getBoundingClientRect();
+      return root && toolbar ? root.top >= toolbar.bottom - 1 : true;
+    });
+    expect(treeLayout).toBe(true);
+  });
+
+  test('phone dialogs keep footer actions and tabs inside the viewport', async ({ page }) => {
+    await openApp(page);
+    const vw = page.viewportSize()!.width;
+
+    await page.getByRole('button', { name: 'Open document' }).click();
+    const chooserPromise = page.waitForEvent('filechooser');
+    await page.getByRole('menuitem', { name: /Analyze large JSON file/ }).click();
+    const chooser = await chooserPromise;
+    await chooser.setFiles({ name: 'small.json', mimeType: 'application/json', buffer: Buffer.from('[{"a":1},{"b":2}]') });
+    let dialog = page.getByRole('dialog', { name: 'Analyze large JSON' });
+    await expect(dialog.getByText('valid', { exact: true })).toBeVisible();
+    for (const label of ['Copy summary', 'Download report', 'Open in editor', 'Close']) {
+      const button = dialog.getByRole('button', { name: label, exact: true }).last();
+      await expect(button).toBeVisible();
+      const box = await button.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(vw + 1);
+    }
+    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
+
+    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('menuitem', { name: /Share link…/ }).click();
+    dialog = page.getByRole('dialog', { name: 'Share this document' });
+    await expect(dialog.locator('input')).not.toHaveValue('');
+    for (const label of ['Copy link', 'Share…', 'Preview']) {
+      const button = dialog.getByRole('button', { name: label, exact: true });
+      await expect(button).toBeVisible();
+      const box = await button.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(vw + 1);
+    }
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Open document' }).click();
+    await page.getByRole('menuitem', { name: /Open from URL/ }).click();
+    dialog = page.getByRole('dialog', { name: 'Open a document' });
+    for (const label of ['File', 'URL', 'Paste', 'Samples']) {
+      const button = dialog.getByRole('button', { name: label, exact: true });
+      await expect(button).toBeVisible();
+      const box = await button.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(vw + 1);
+    }
+    await page.keyboard.press('Escape');
+  });
 });

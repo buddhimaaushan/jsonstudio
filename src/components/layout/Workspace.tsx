@@ -171,7 +171,7 @@ export function Workspace() {
   return (
     <div
       ref={containerRef}
-      className="relative flex min-h-0 flex-1"
+      className="relative flex min-h-0 min-w-0 flex-1"
       onDragOver={(event: DragEvent) => {
         if (event.dataTransfer.types.includes('Files')) {
           event.preventDefault();

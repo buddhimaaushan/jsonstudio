@@ -20,14 +20,21 @@ export function ConvertDialog() {
   const [output, setOutput] = useState('');
   const [importText, setImportText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const close = () => setDialog(null);
 
   const definition = formats.find((entry) => entry.id === format);
 
   useEffect(() => {
-    if (!open || direction !== 'export' || !doc) return;
+    if (!open) return;
+    if (direction !== 'export') {
+      setBusy(false);
+      return;
+    }
+    if (!doc) return;
     let cancelled = false;
     setBusy(true);
+    setError(null);
     void (async () => {
       flushEditor(doc.id);
       const current = useAppStore.getState().docs.find((entry) => entry.id === doc.id) ?? doc;
@@ -39,15 +46,22 @@ export function ConvertDialog() {
       }
       if (cancelled) return;
       if (value === undefined) {
-        setOutput('The document must be valid JSON before it can be converted.');
+        setOutput('');
+        setError('The document must be valid JSON before it can be converted.');
         setBusy(false);
         return;
       }
       try {
         const text = await exportTo(value, format);
-        if (!cancelled) setOutput(text);
-      } catch (error) {
-        if (!cancelled) setOutput(`Could not convert: ${error instanceof Error ? error.message : String(error)}`);
+        if (!cancelled) {
+          setOutput(text);
+          setError(null);
+        }
+      } catch (cause) {
+        if (!cancelled) {
+          setOutput('');
+          setError(`Could not convert: ${cause instanceof Error ? cause.message : String(cause)}`);
+        }
       } finally {
         if (!cancelled) setBusy(false);
       }
@@ -84,13 +98,13 @@ export function ConvertDialog() {
       footer={
         direction === 'export' ? (
           <>
-            <Button variant="ghost" icon={<Copy />} onClick={() => void copyText(output).then((ok) => ok && toast.success('Copied'))} disabled={!output || busy}>
+            <Button variant="ghost" icon={<Copy />} onClick={() => void copyText(output).then((ok) => ok && toast.success('Copied'))} disabled={!output || !!error || busy}>
               Copy
             </Button>
             <Button
               variant="primary"
               icon={<Download />}
-              disabled={!output || !doc || busy}
+              disabled={!output || !!error || !doc || busy}
               onClick={() => {
                 if (!doc) return;
                 const name = doc.name.replace(/\.json$/i, '') + `.${definition?.extensions[0] ?? 'txt'}`;
@@ -117,14 +131,21 @@ export function ConvertDialog() {
           <div className="inline-flex rounded-lg border border-line bg-surface-3/60 p-0.5">
             <button
               type="button"
-              onClick={() => setDirection('export')}
+              onClick={() => {
+                setDirection('export');
+                setError(null);
+              }}
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] font-medium ${direction === 'export' ? 'bg-surface-2 text-fg shadow-soft' : 'text-fg-muted'}`}
             >
               <Download className="h-3.5 w-3.5" /> Export
             </button>
             <button
               type="button"
-              onClick={() => setDirection('import')}
+              onClick={() => {
+                setDirection('import');
+                setError(null);
+                setBusy(false);
+              }}
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] font-medium ${direction === 'import' ? 'bg-surface-2 text-fg shadow-soft' : 'text-fg-muted'}`}
             >
               <Upload className="h-3.5 w-3.5" /> Import
@@ -141,21 +162,27 @@ export function ConvertDialog() {
           {definition?.note && <Badge tone="warn">{definition.note}</Badge>}
         </div>
         {direction === 'export' ? (
-          <div className="relative">
-            <Textarea
-              readOnly
-              aria-label={`Converted ${definition?.label ?? format} output`}
-              value={output}
-              rows={16}
-              className="font-mono text-[12px] leading-relaxed"
-              spellCheck={false}
-            />
-            {busy && (
-              <div className="absolute inset-0 flex items-center justify-center gap-2 rounded-lg bg-surface/70 text-xs text-fg-muted backdrop-blur-sm">
-                <Loader2 className="h-4 w-4 animate-spin text-accent" /> Converting…
-              </div>
-            )}
-          </div>
+          error ? (
+            <div role="alert" className="rounded-lg border border-err/30 bg-err/10 p-3 text-xs text-err">
+              {error}
+            </div>
+          ) : (
+            <div className="relative">
+              <Textarea
+                readOnly
+                aria-label={`Converted ${definition?.label ?? format} output`}
+                value={output}
+                rows={16}
+                className="font-mono text-[12px] leading-relaxed"
+                spellCheck={false}
+              />
+              {busy && (
+                <div className="absolute inset-0 flex items-center justify-center gap-2 rounded-lg bg-surface/70 text-xs text-fg-muted backdrop-blur-sm">
+                  <Loader2 className="h-4 w-4 animate-spin text-accent" /> Converting…
+                </div>
+              )}
+            </div>
+          )
         ) : (
           <Textarea
             value={importText}

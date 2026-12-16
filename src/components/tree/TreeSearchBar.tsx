@@ -181,9 +181,9 @@ export function TreeSearchBar({ model, docText, docTreeDirty, onReveal, onClose 
   const iconButton = 'rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg disabled:opacity-40 [&>svg]:h-4 [&>svg]:w-4';
 
   return (
-    <div className="absolute right-4 top-3 z-20 w-[min(560px,calc(100%-2rem))] rounded-xl border border-line bg-surface-2/95 p-2 shadow-panel backdrop-blur animate-slide-down">
-      <div className="flex items-center gap-1.5">
-        <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-bg px-2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30">
+    <div className="absolute right-4 top-3 z-20 w-[min(560px,calc(100%-2rem))] rounded-xl border border-line bg-surface-2/95 p-2 shadow-panel backdrop-blur animate-slide-down max-sm:static max-sm:mx-2 max-sm:my-1.5 max-sm:w-auto">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-bg px-2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30 max-sm:basis-full">
           <Search className="h-4 w-4 shrink-0 text-fg-subtle" />
           <input
             autoFocus
@@ -257,7 +257,7 @@ export function TreeSearchBar({ model, docText, docTreeDirty, onReveal, onClose 
         </button>
       </div>
       {showReplace && (
-        <div className="mt-1.5 flex items-center gap-1.5 pl-7">
+        <div className="mt-1.5 flex items-center gap-1.5 max-sm:pl-0 sm:pl-7">
           <Input
             value={replaceText}
             onChange={(event) => setReplaceText(event.target.value)}
@@ -266,7 +266,7 @@ export function TreeSearchBar({ model, docText, docTreeDirty, onReveal, onClose 
               if (event.key === 'Enter') replaceCurrent();
             }}
             placeholder="Replace with…"
-            className="h-8 flex-1"
+            className="h-8 min-w-0 flex-1"
           />
           <Button size="xs" onClick={replaceCurrent} disabled={!total}>
             Replace

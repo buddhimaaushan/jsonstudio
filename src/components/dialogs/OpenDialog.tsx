@@ -35,8 +35,8 @@ export function OpenDialog() {
     setBusy(true);
     try {
       const opened = await openFile(file);
+      // Oversized files switch the store to the streaming analyzer dialog; don't close it here.
       if (opened) toast.success(`Opened ${file.name}`, { description: formatBytes(file.size) });
-      else close();
     } catch (error) {
       toast.error('Could not open the file', { description: error instanceof Error ? error.message : String(error) });
     } finally {
@@ -95,13 +95,13 @@ export function OpenDialog() {
 
   return (
     <Modal open={open} onOpenChange={(value) => !value && close()} title="Open a document" description="Everything is processed locally in your browser – nothing is uploaded." size="lg">
-      <div className="mb-4 flex items-center gap-1 border-b border-line pb-2">
+      <div className="mb-4 flex flex-wrap items-center gap-1 border-b border-line pb-2">
         {tabs.map((entry) => (
           <button
             key={entry.id}
             type="button"
             onClick={() => setTab(entry.id)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors [&>svg]:h-4 [&>svg]:w-4 ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium transition-colors sm:px-2.5 [&>svg]:h-4 [&>svg]:w-4 ${
               tab === entry.id ? 'bg-accent-soft text-accent' : 'text-fg-muted hover:bg-surface-hover hover:text-fg'
             }`}
           >

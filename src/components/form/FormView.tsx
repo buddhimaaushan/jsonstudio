@@ -13,7 +13,7 @@ import { Button } from '../ui/Button';
 import { Toggle, Spinner } from '../ui/Controls';
 
 const actionButton =
-  'inline-flex h-6 w-6 items-center justify-center rounded text-fg-subtle opacity-0 transition-opacity hover:bg-surface-3 hover:text-fg group-hover:opacity-100 [&>svg]:h-3.5 [&>svg]:w-3.5';
+  'inline-flex h-6 w-6 items-center justify-center rounded text-fg-subtle transition-opacity hover:bg-surface-3 hover:text-fg focus-ring [&>svg]:h-3.5 [&>svg]:w-3.5';
 const inputClass =
   'h-8 w-full rounded-lg border border-line bg-bg px-2.5 text-sm text-fg transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30';
 
@@ -270,7 +270,7 @@ export const FormNode = memo(function FormNode({
                   <div className="min-w-0 flex-1">
                     <FormNode model={model} node={child} version={version} label={String(index)} depth={depth + 1} hideLabel />
                   </div>
-                  <span className="mt-1.5 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                  <span className="form-row-actions mt-1.5 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                     <button type="button" className={actionButton} aria-label="Move up" disabled={index === 0} onClick={() => model.move(child, node, index - 1)}>
                       <ArrowUp />
                     </button>
@@ -306,7 +306,7 @@ export const FormNode = memo(function FormNode({
                   <div className="min-w-0 flex-1">
                     <FormNode model={model} node={child} version={version} label={String(child.key)} depth={depth + 1} />
                   </div>
-                  <span className="mt-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                  <span className="form-row-actions mt-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                     <button type="button" className={actionButton} aria-label="Duplicate" onClick={() => model.duplicate([child])}>
                       <CopyPlus />
                     </button>
@@ -357,7 +357,7 @@ export function FormView({ docId }: { docId: string }) {
   }
   return (
     <FormEditContext.Provider value={{ editId: editKeyId, begin: setEditKeyId, end: () => setEditKeyId(null) }}>
-      <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-full min-h-0 min-w-0 flex-col">
         {model.readOnly && (
           <div className="flex shrink-0 items-center gap-2 border-b border-line bg-accent-soft px-4 py-1.5 text-xs text-accent">
             <FilterIcon className="h-3.5 w-3.5" />
@@ -367,7 +367,7 @@ export function FormView({ docId }: { docId: string }) {
             </Button>
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-auto px-3 py-3 sm:px-6 sm:py-4">
+        <div className="min-h-0 min-w-0 flex-1 overflow-auto px-3 py-3 sm:px-6 sm:py-4">
           <div className="mx-auto max-w-4xl rounded-xl border border-line bg-surface-2/60 p-3 sm:p-4">
             <FormNode model={model} node={model.root} version={model.version} label={doc?.name ?? 'root'} depth={0} />
           </div>

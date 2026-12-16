@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Copy, FilePlus2, Gauge, Play, RefreshCw, X, FileJson, CircleAlert, CheckCircle2, Terminal } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '../../store/app';
 import { useTreeModel } from '../../model/useTreeModel';
-import { currentValue } from '../../model/registry';
+import { currentValue, getModel } from '../../model/registry';
 import { flushEditor } from '../../model/editorRegistry';
 import { revealPathInTree } from '../tree/reveal';
 import { parseDocument } from '../../commands';
@@ -73,23 +73,31 @@ function QueryPanel() {
   const [error, setError] = useState<string | null>(null);
   const [ran, setRan] = useState(false);
   const [truncated, setTruncated] = useState(false);
+  const [running, setRunning] = useState(false);
+  const request = useRef(0);
 
   useEffect(() => {
+    request.current++;
     setRan(false);
+    setRunning(false);
     setValues([]);
+    setPaths(null);
     setError(null);
     setTruncated(false);
+    return () => {
+      request.current++;
+    };
   }, [activeId]);
-
-  const [running, setRunning] = useState(false);
 
   const run = async () => {
     if (!activeId) return;
+    const runId = ++request.current;
     let doc = useAppStore.getState().docs.find((entry) => entry.id === activeId);
     if (!doc) return;
     let value = currentValue(doc);
     if (value === undefined) {
       await parseDocument(doc.id, { silent: true });
+      if (runId !== request.current) return;
       doc = useAppStore.getState().docs.find((entry) => entry.id === activeId);
       value = doc ? currentValue(doc) : undefined;
     }
@@ -100,6 +108,7 @@ function QueryPanel() {
     setRunning(true);
     void runQuery(value, language, expression)
       .then((result) => {
+        if (runId !== request.current) return;
         setValues(result.values);
         setPaths(result.paths);
         setError(null);
@@ -108,12 +117,15 @@ function QueryPanel() {
         toast.message(`${result.values.length} result${result.values.length === 1 ? '' : 's'} in ${Math.round(result.elapsed)} ms`);
       })
       .catch((err: unknown) => {
+        if (runId !== request.current) return;
         setError(err instanceof Error ? err.message : String(err));
         setValues([]);
         setPaths(null);
         setRan(false);
       })
-      .finally(() => setRunning(false));
+      .finally(() => {
+        if (runId === request.current) setRunning(false);
+      });
   };
 
   const output = () => {
@@ -261,14 +273,31 @@ function SchemaPanel() {
   const activeId = useAppStore((state) => state.activeId);
   const doc = useAppStore((state) => state.docs.find((entry) => entry.id === state.activeId));
   const model = useTreeModel(doc ?? null);
+  // The model that currently carries schema error markers (may differ from the render's model
+  // while parsing, and belongs to the old document after a tab switch).
+  const errorsModel = useRef<import('../../model/TreeModel').TreeModel | null>(null);
+  const request = useRef(0);
+  const clearModelErrors = () => {
+    errorsModel.current?.setErrors(new Map());
+    errorsModel.current = null;
+  };
 
-  // Validation results belong to the document they were produced for.
+  // Validation results (and markers) belong to the document they were produced for.
   useEffect(() => {
+    request.current++;
+    clearModelErrors();
     setSchema({ status: 'idle', issues: [], message: '' });
+    return () => {
+      request.current++;
+      clearModelErrors();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, setSchema]);
 
   const validate = async () => {
     if (!activeId) return;
+    const runId = ++request.current;
+    clearModelErrors();
     let parsed: unknown;
     try {
       parsed = JSON.parse(schema.text);
@@ -277,6 +306,7 @@ function SchemaPanel() {
       return;
     }
     const value = await resolveValue(activeId);
+    if (runId !== request.current) return;
     if (value === undefined) {
       setSchema({ status: 'error', message: 'The document is not valid JSON – fix it first.', issues: [] });
       return;
@@ -286,21 +316,24 @@ function SchemaPanel() {
       ok: false as const,
       message: error instanceof Error ? error.message : String(error),
     }));
+    if (runId !== request.current) return;
     if (!result.ok) {
       setSchema({ status: 'error', message: result.message, issues: [] });
       return;
     }
     setSchema({ status: 'done', issues: result.issues, message: '' });
-    if (model) {
+    const targetModel = getModel(activeId) ?? model;
+    if (targetModel) {
       const map = new Map<string, string>();
       for (const issue of result.issues) if (!map.has(issue.path)) map.set(issue.path, `${issue.message} (${issue.keyword})`);
-      model.setErrors(map);
+      targetModel.setErrors(map);
+      errorsModel.current = map.size > 0 ? targetModel : null;
       if (result.issues.length === 0) setSchema({ enabled: true });
     }
   };
 
   const clearIssues = () => {
-    model?.setErrors(new Map());
+    clearModelErrors();
     setSchema({ status: 'idle', issues: [], message: '' });
   };
 
@@ -311,7 +344,10 @@ function SchemaPanel() {
       </div>
       <Textarea
         value={schema.text}
-        onChange={(event) => setSchema({ text: event.target.value, status: 'idle', issues: [] })}
+        onChange={(event) => {
+          clearModelErrors();
+          setSchema({ text: event.target.value, status: 'idle', issues: [] });
+        }}
         rows={10}
         spellCheck={false}
         className="font-mono text-[12px] leading-relaxed"

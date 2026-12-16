@@ -308,24 +308,24 @@ export function TableView({ docId }: { docId: string }) {
                     onDrill={drill}
                   />
                 ))}
-                <span className="table-row-actions absolute right-0 top-0 flex h-full w-28 items-center justify-end gap-0.5 bg-gradient-to-l from-surface via-surface/90 to-transparent pr-2 opacity-0 transition-opacity group-hover:opacity-100">
+                <span className="table-row-actions absolute right-0 top-0 flex h-full w-28 items-center justify-end gap-0.5 bg-gradient-to-l from-surface via-surface/90 to-transparent pr-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                   <Tip content="Move up">
-                    <button type="button" className="rounded p-1 text-fg-subtle hover:bg-surface-3 hover:text-fg disabled:opacity-30" disabled={childIndex === 0} onClick={() => model.move(child, root, childIndex - 1)} aria-label="Move up">
+                    <button type="button" className="inline-flex h-6 w-6 items-center justify-center rounded text-fg-subtle hover:bg-surface-3 hover:text-fg focus-ring disabled:opacity-30" disabled={childIndex === 0} onClick={() => model.move(child, root, childIndex - 1)} aria-label="Move up">
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
                   </Tip>
                   <Tip content="Move down">
-                    <button type="button" className="rounded p-1 text-fg-subtle hover:bg-surface-3 hover:text-fg disabled:opacity-30" disabled={childIndex === root.childCount - 1} onClick={() => model.move(child, root, childIndex + 2)} aria-label="Move down">
+                    <button type="button" className="inline-flex h-6 w-6 items-center justify-center rounded text-fg-subtle hover:bg-surface-3 hover:text-fg focus-ring disabled:opacity-30" disabled={childIndex === root.childCount - 1} onClick={() => model.move(child, root, childIndex + 2)} aria-label="Move down">
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
                   </Tip>
                   <Tip content="Duplicate">
-                    <button type="button" className="rounded p-1 text-fg-subtle hover:bg-surface-3 hover:text-fg" onClick={() => model.duplicate([child])} aria-label="Duplicate">
+                    <button type="button" className="inline-flex h-6 w-6 items-center justify-center rounded text-fg-subtle hover:bg-surface-3 hover:text-fg focus-ring" onClick={() => model.duplicate([child])} aria-label="Duplicate">
                       <CopyPlus className="h-3.5 w-3.5" />
                     </button>
                   </Tip>
                   <Tip content="Remove row">
-                    <button type="button" className="rounded p-1 text-fg-subtle hover:bg-err/10 hover:text-err" onClick={() => model.remove([child])} aria-label="Remove">
+                    <button type="button" className="inline-flex h-6 w-6 items-center justify-center rounded text-fg-subtle hover:bg-err/10 hover:text-err focus-ring" onClick={() => model.remove([child])} aria-label="Remove">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </Tip>
@@ -340,19 +340,24 @@ export function TableView({ docId }: { docId: string }) {
         <Button size="xs" variant="subtle" icon={<Plus />} onClick={addRow}>
           Add {root.isArray ? 'item' : 'property'}
         </Button>
-        {root.childCount > 0 && <span className="text-[11px] text-fg-subtle">Click a cell to edit · click a nested value to open it</span>}
+        {root.childCount > 0 && <span className="min-w-0 flex-1 truncate text-[11px] text-fg-subtle">Click a cell to edit · click a nested value to open it</span>}
       </div>
     </div>
   );
 }
 
-function CellValue({ value, onDrill }: { value: unknown; onDrill?: () => void }) {
+function CellValue({ value, onDrill, drillLabel }: { value: unknown; onDrill?: () => void; drillLabel?: string }) {
   if (value === null) return <span className="j-null italic">null</span>;
   if (isRawNumber(value)) return <span className="j-number tabular">{value.raw}</span>;
   if (typeof value === 'object') {
     const count = Array.isArray(value) ? value.length : Object.keys(value as object).length;
     return (
-      <button type="button" onClick={onDrill} className="inline-flex items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 text-[12px] text-accent hover:bg-accent-soft-strong focus-ring">
+      <button
+        type="button"
+        onClick={onDrill}
+        aria-label={drillLabel ? `Open ${drillLabel}` : 'Open nested value'}
+        className="inline-flex min-h-6 items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 text-[12px] text-accent hover:bg-accent-soft-strong focus-ring"
+      >
         <span className="j-bracket">{Array.isArray(value) ? '[' : '{'}</span>
         <span className="tabular">{formatCount(count)}</span>
         <span className="j-bracket">{Array.isArray(value) ? ']' : '}'}</span>
@@ -456,14 +461,22 @@ function TableCell({
     );
   } else if (column === VALUE_COLUMN) {
     node = child;
-    content = editing ? <CellEditor model={model} node={child} onDone={onEndEdit} /> : <CellValue value={child.value} onDrill={child.isContainer ? () => onDrill(child) : undefined} />;
+    content = editing ? (
+      <CellEditor model={model} node={child} onDone={onEndEdit} />
+    ) : (
+      <CellValue
+        value={child.value}
+        onDrill={child.isContainer ? () => onDrill(child) : undefined}
+        drillLabel={String(child.key)}
+      />
+    );
   } else if (child.type === 'object') {
     const index = model.indexOfKey(child, column);
     if (index < 0) {
       content = (
         <button
           type="button"
-          className="text-fg-subtle opacity-0 hover:text-accent group-hover:opacity-100"
+          className="inline-flex h-6 w-6 items-center justify-center rounded text-fg-subtle opacity-0 hover:bg-surface-3 hover:text-accent group-hover:opacity-100 focus-visible:opacity-100 focus-ring"
           onClick={() => model.insert(child, child.childCount, '', column)}
           aria-label={`Add ${column}`}
         >
@@ -473,7 +486,15 @@ function TableCell({
     } else {
       const found = model.getChild(child, index);
       node = found;
-      content = editing ? <CellEditor model={model} node={found} onDone={onEndEdit} /> : <CellValue value={found.value} onDrill={found.isContainer ? () => onDrill(found) : undefined} />;
+      content = editing ? (
+        <CellEditor model={model} node={found} onDone={onEndEdit} />
+      ) : (
+        <CellValue
+          value={found.value}
+          onDrill={found.isContainer ? () => onDrill(found) : undefined}
+          drillLabel={`${String(child.key)}.${column}`}
+        />
+      );
     }
   } else {
     content = <span className="text-fg-subtle">–</span>;
@@ -484,7 +505,7 @@ function TableCell({
   const visibleValue = (value: unknown): string => {
     if (value === null) return 'null';
     if (typeof value === 'string') return value === '' ? '""' : value.slice(0, 120);
-    if (typeof value === 'object') return '';
+    if (typeof value === 'object' && !isRawNumber(value)) return '';
     return tokenText(value).slice(0, 120);
   };
   const cellText =

@@ -17,8 +17,18 @@ export function TabBar() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const stripRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef(new Map<string, HTMLDivElement>());
 
   if (!docs.length) return null;
+
+  const focusSibling = (id: string, delta: -1 | 1) => {
+    const list = useAppStore.getState().docs;
+    const index = list.findIndex((doc) => doc.id === id);
+    if (index < 0 || list.length < 2) return;
+    const next = list[(index + delta + list.length) % list.length];
+    setActive(next.id);
+    requestAnimationFrame(() => tabRefs.current.get(next.id)?.focus());
+  };
 
   const docMenu = (id: string): MenuItem[] => [
     { label: 'Duplicate', icon: <Copy />, onSelect: () => duplicateDocument(id) },
@@ -57,8 +67,13 @@ export function TabBar() {
           return (
             <RowContextMenu key={doc.id} items={docMenu(doc.id)}>
               <div
+                ref={(element) => {
+                  if (element) tabRefs.current.set(doc.id, element);
+                  else tabRefs.current.delete(doc.id);
+                }}
                 role="tab"
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 draggable={renaming !== doc.id}
                 onDragStart={() => setDragId(doc.id)}
                 onDragOver={(event) => {
@@ -73,6 +88,19 @@ export function TabBar() {
                 }}
                 onClick={() => setActive(doc.id)}
                 onDoubleClick={() => setRenaming(doc.id)}
+                onKeyDown={(event) => {
+                  if (renaming === doc.id || (event.target as HTMLElement).closest('button')) return;
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setActive(doc.id);
+                  } else if (event.key === 'F2') {
+                    event.preventDefault();
+                    setRenaming(doc.id);
+                  } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                    event.preventDefault();
+                    focusSibling(doc.id, event.key === 'ArrowRight' ? 1 : -1);
+                  }
+                }}
                 onAuxClick={(event) => {
                   if (event.button === 1) closeDocument(doc.id);
                 }}
@@ -112,15 +140,15 @@ export function TabBar() {
                     closeDocument(doc.id);
                   }}
                   className={cn(
-                    'ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-subtle hover:bg-surface-3 hover:text-fg',
+                    'tab-close ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded text-fg-subtle hover:bg-surface-3 hover:text-fg focus-visible:opacity-100 focus-ring',
                     active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
                     dirty && 'group-hover:bg-transparent',
                   )}
                 >
                   {dirty && active ? (
                     <>
-                      <CircleDot className="h-2.5 w-2.5 text-warn group-hover:hidden" />
-                      <X className="hidden h-3.5 w-3.5 group-hover:block" />
+                      <CircleDot className="tab-close-dot h-2.5 w-2.5 text-warn group-hover:hidden" />
+                      <X className="tab-close-x hidden h-3.5 w-3.5 group-hover:block" />
                     </>
                   ) : (
                     <X className="h-3.5 w-3.5" />

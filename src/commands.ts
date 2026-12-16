@@ -345,10 +345,13 @@ export function closeDocument(id: string): void {
   } else doClose();
 }
 
-export function duplicateDocument(id: string): void {
+export async function duplicateDocument(id: string): Promise<void> {
   const doc = useAppStore.getState().docs.find((entry) => entry.id === id);
   if (!doc) return;
-  const copyId = useAppStore.getState().createDoc({ text: doc.text, name: doc.name, source: { kind: 'blank' } });
+  // Flush pending code typing and serialize unsaved tree edits so the copy is current.
+  const text = await outputText(doc);
+  if (text === null) return;
+  const copyId = useAppStore.getState().createDoc({ text, name: doc.name, source: { kind: 'blank' } });
   void parseDocument(copyId);
 }
 

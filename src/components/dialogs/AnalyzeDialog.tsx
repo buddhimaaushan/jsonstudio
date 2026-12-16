@@ -156,7 +156,7 @@ export function AnalyzeDialog() {
       size="lg"
       footer={
         <>
-          <span className="mr-auto text-[11px] text-fg-subtle">
+          <span className="hidden text-[11px] text-fg-subtle lg:mr-auto lg:inline">
             Editing limit: {LIMIT_LABELS.editable} · streaming limit: {LIMIT_LABELS.maxImport}
           </span>
           {result && (
