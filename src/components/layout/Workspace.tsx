@@ -26,7 +26,7 @@ function ViewFor({ mode, docId }: { mode: Mode; docId: string }): ReactNode {
     case 'tree':
       return <TreeView docId={docId} />;
     case 'form':
-      return <FormView docId={docId} />;
+      return <FormView key={docId} docId={docId} />;
     case 'table':
       return <TableView docId={docId} />;
     default:

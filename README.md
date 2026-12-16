@@ -11,7 +11,7 @@ A fast, beautiful, **100% client-side** JSON workspace – an alternative to jso
 ### Views
 - **Code view** – CodeMirror 6 with JSON syntax highlighting, bracket matching, folding, search & replace, line numbers, wrapping, precise inline error markers, and document-aware autocomplete (property names + sample values).
 - **Tree view** – virtualized, keyboard-driven hierarchical editor. Inline key/value editing, drag & drop, multi-select (Shift/Ctrl), duplicate, paste, move, sort, type conversion, copy JSONPath/JSON Pointer. On touch screens: 44 px rows, long-press context menu with Move up / Move down, and a grip handle for drag-and-drop reordering.
-- **Form view** – friendly structured inputs for every field, toggles for booleans, multi-line editors for long strings, inline adding/removing/reordering.
+- **Form view** – friendly structured inputs for every field, toggles for booleans, multi-line editors for long strings, inline adding/removing/reordering; deeply nested forms keep real indentation and scroll horizontally as deeper levels are expanded.
 - **Table view** – spreadsheet-like grid for arrays of objects, sortable columns, drill-down into nested values, inline cell editing, and an optional **Scan all columns** pass for heterogeneous data whose fields appear after the first 20,000 rows.
 - **Split view** – show two views of the same document side by side *only when you ask for it*.
 - **Multiple document tabs** – open many documents at once, reorder by dragging, rename by double-clicking, close with middle click.

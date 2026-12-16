@@ -493,30 +493,44 @@ test.describe('QA: tools, panels and data operations', () => {
     await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
   });
 
-  test('form view collapses deeply nested documents and expands without overflow or crash', async ({ page }) => {
+  test('form view keeps deep nesting readable and scrolls horizontally without crashing', async ({ page }) => {
     await openApp(page);
     let deep = '{"leaf":true}';
-    for (let index = 0; index < 18; index++) deep = `{"level${18 - index}":[${deep},{"note":"nested"}]}`;
+    for (let index = 0; index < 44; index++) deep = `{"level${44 - index}":[${deep},{"note":"nested"}]}`;
     await replaceDocument(page, deep);
     await expect(page.getByText('Valid JSON')).toBeVisible();
     await switchView(page, 'Form');
     await expect(page.locator('div.mx-auto.max-w-4xl')).toBeVisible();
     const expand = page.getByRole('button', { name: 'Expand', exact: true });
-    for (let index = 0; index < 8; index++) {
+    let reachedScroll = false;
+    for (let index = 0; index < 40; index++) {
+      reachedScroll = await page.evaluate(() => {
+        const scroller = document.querySelector('div.min-h-0.min-w-0.flex-1.overflow-auto');
+        return Boolean(scroller && scroller.scrollWidth > scroller.clientWidth + 4);
+      });
+      if (reachedScroll) break;
       if ((await expand.count()) === 0) break;
       await expand.last().click();
-      await page.waitForTimeout(80);
+      await page.waitForTimeout(35);
     }
     const layout = await page.evaluate(() => {
-      const scroller = document.querySelector('div.min-h-0.min-w-0.flex-1.overflow-auto');
+      const scroller = document.querySelector('div.min-h-0.min-w-0.flex-1.overflow-auto') as HTMLElement | null;
+      let scrolled = 0;
+      if (scroller) {
+        scroller.scrollLeft = scroller.scrollWidth;
+        scrolled = scroller.scrollLeft;
+        scroller.scrollLeft = 0;
+      }
       return {
         pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
-        scrollerOverflow: scroller ? scroller.scrollWidth - scroller.clientWidth : 0,
+        scrollable: Boolean(scroller && scroller.scrollWidth > scroller.clientWidth + 4),
+        scrolled,
         inputs: document.querySelectorAll('input, textarea').length,
       };
     });
     expect(layout.pageOverflow).toBeLessThanOrEqual(1);
-    expect(layout.scrollerOverflow).toBeLessThanOrEqual(1);
+    expect(layout.scrollable).toBe(true);
+    expect(layout.scrolled).toBeGreaterThan(0);
     expect(layout.inputs).toBeGreaterThan(0);
   });
 

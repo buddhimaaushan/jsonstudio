@@ -1,4 +1,4 @@
-import { memo, useContext, useEffect, useRef, useState, createContext } from 'react';
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState, createContext } from 'react';
 import { ChevronRight, CopyPlus, Plus, Trash2, ArrowUp, ArrowDown, Filter as FilterIcon } from 'lucide-react';
 import type { TreeNode } from '../../model/TreeNode';
 import { defaultValueForType, type TreeModel } from '../../model/TreeModel';
@@ -23,6 +23,7 @@ interface FormEditApi {
   end: () => void;
 }
 const FormEditContext = createContext<FormEditApi | null>(null);
+const FormDepthContext = createContext<(depth: number) => void>(() => {});
 
 function KeyInput({ model, node, onDone }: { model: TreeModel; node: TreeNode; onDone: () => void }) {
   const [value, setValue] = useState(String(node.key));
@@ -159,11 +160,15 @@ export const FormNode = memo(function FormNode({
   void version;
   const isRoot = node === model.root;
   const edit = useContext(FormEditContext);
-  // Auto-expand only the first few levels: deeply nested documents (e.g. the 500-level sample)
-  // stay responsive and readable, and a container can still be opened manually one level at a time.
-  const [open, setOpen] = useState((node.expanded || node.childCount <= 12) && depth <= 3);
-  const nestIndent =
-    depth < 4 ? 'ml-[7px] border-l border-line pl-4' : depth < 8 ? 'ml-[3px] border-l border-line pl-2' : 'border-l border-line pl-1';
+  const reportDepth = useContext(FormDepthContext);
+  useEffect(() => {
+    reportDepth(depth);
+  }, [reportDepth, depth]);
+  // Auto-expand the first levels of typical documents; extreme depth starts collapsed and can be
+  // opened one level at a time. Real indentation is kept at every depth and the form pane scrolls
+  // horizontally when the expanded tree grows wider than the viewport.
+  const [open, setOpen] = useState((node.expanded || node.childCount <= 12) && depth <= 12);
+  const nestIndent = 'ml-[7px] border-l border-line pl-4';
 
   // Ensure IDs are stable when the value is replaced but the node stays mounted.
   if (!node.isContainer) {
@@ -275,7 +280,7 @@ export const FormNode = memo(function FormNode({
               return (
                 <div key={child.id} className="group flex flex-wrap items-start gap-x-2 gap-y-0.5">
                   <span className="mt-2 w-8 shrink-0 text-right font-mono text-[11px] text-fg-subtle tabular">{index}</span>
-                  <div className="min-w-[110px] flex-1">
+                  <div className="min-w-[160px] flex-1 sm:min-w-[300px]">
                     <FormNode model={model} node={child} version={version} label={String(index)} depth={depth + 1} hideLabel />
                   </div>
                   <span className="form-row-actions pointer-events-none ml-auto mt-1.5 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
@@ -311,7 +316,7 @@ export const FormNode = memo(function FormNode({
               const child = model.getChild(node, index);
               return (
                 <div key={child.id} className="group flex flex-wrap items-start gap-x-3 gap-y-0.5">
-                  <div className="min-w-[110px] flex-1">
+                  <div className="min-w-[160px] flex-1 sm:min-w-[300px]">
                     <FormNode model={model} node={child} version={version} label={String(child.key)} depth={depth + 1} />
                   </div>
                   <span className="form-row-actions pointer-events-none ml-auto mt-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
@@ -355,6 +360,18 @@ export function FormView({ docId }: { docId: string }) {
   const doc = useAppStore((state) => state.docs.find((entry) => entry.id === docId));
   const model = useTreeModel(doc);
   const [editKeyId, setEditKeyId] = useState<number | null>(null);
+  const [maxDepth, setMaxDepth] = useState(0);
+  const maxDepthRef = useRef(0);
+  const reportDepth = useCallback((depth: number) => {
+    if (depth > maxDepthRef.current) {
+      maxDepthRef.current = depth;
+      setMaxDepth(depth);
+    }
+  }, []);
+  const editValue = useMemo(
+    () => ({ editId: editKeyId, begin: setEditKeyId, end: () => setEditKeyId(null) }),
+    [editKeyId],
+  );
   if (!model) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-fg-muted">
@@ -363,25 +380,33 @@ export function FormView({ docId }: { docId: string }) {
       </div>
     );
   }
+  // Deeper manual expansions keep their full indentation and widen the card; the pane scrolls
+  // horizontally once the content no longer fits. Shallow forms stay at their normal width.
+  const minWidth = maxDepth > 8 ? `${maxDepth * 24 + 372}px` : undefined;
   return (
-    <FormEditContext.Provider value={{ editId: editKeyId, begin: setEditKeyId, end: () => setEditKeyId(null) }}>
-      <div className="flex h-full min-h-0 min-w-0 flex-col">
-        {model.readOnly && (
-          <div className="flex shrink-0 items-center gap-2 border-b border-line bg-accent-soft px-4 py-1.5 text-xs text-accent">
-            <FilterIcon className="h-3.5 w-3.5" />
-            <span className="flex-1">A tree filter is active, so this view is read-only.</span>
-            <Button size="xs" variant="subtle" onClick={() => model.setFilter(null)}>
-              Clear filter
-            </Button>
+    <FormEditContext.Provider value={editValue}>
+      <FormDepthContext.Provider value={reportDepth}>
+        <div className="flex h-full min-h-0 min-w-0 flex-col">
+          {model.readOnly && (
+            <div className="flex shrink-0 items-center gap-2 border-b border-line bg-accent-soft px-4 py-1.5 text-xs text-accent">
+              <FilterIcon className="h-3.5 w-3.5" />
+              <span className="flex-1">A tree filter is active, so this view is read-only.</span>
+              <Button size="xs" variant="subtle" onClick={() => model.setFilter(null)}>
+                Clear filter
+              </Button>
+            </div>
+          )}
+          <div className="min-h-0 min-w-0 flex-1 overflow-auto px-3 py-3 sm:px-6 sm:py-4">
+            <div
+              className="mx-auto max-w-4xl rounded-xl border border-line bg-surface-2/60 p-3 sm:p-4"
+              style={minWidth ? { minWidth } : undefined}
+            >
+              <FormNode model={model} node={model.root} version={model.version} label={doc?.name ?? 'root'} depth={0} />
+            </div>
+            <div className="h-24" />
           </div>
-        )}
-        <div className="min-h-0 min-w-0 flex-1 overflow-auto px-3 py-3 sm:px-6 sm:py-4">
-          <div className="mx-auto max-w-4xl rounded-xl border border-line bg-surface-2/60 p-3 sm:p-4">
-            <FormNode model={model} node={model.root} version={model.version} label={doc?.name ?? 'root'} depth={0} />
-          </div>
-          <div className="h-24" />
         </div>
-      </div>
+      </FormDepthContext.Provider>
     </FormEditContext.Provider>
   );
 }
