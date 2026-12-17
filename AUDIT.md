@@ -216,6 +216,19 @@ Additional verification: 38 MB / 1.5M-item document open → CodeMirror fallback
 
 Evidence: **150/150 unit tests**, **121/121 Playwright tests** (desktop 37 × Chromium/Firefox/WebKit = 111; mobile 5 × Pixel 7/iPhone 13 = 10), clean typecheck/build, `npm audit --omit=dev` 0 vulnerabilities, Lighthouse 100 Accessibility/Best Practices/SEO on the final deployed build, first-party-only network and verified headers.
 
+## Deep-nesting horizontal scrolling follow-up (QA-39, 2026-12-17)
+
+Extended horizontal scrolling with true indentation from Form to every view:
+
+- **Code view:** line wrap is automatically bypassed when any line has ≥24 leading whitespace characters (≈12 two-space nesting levels) or the document exceeds 2M characters, so deeply nested lines scroll horizontally instead of wrapping into unreadable continuations. Normal documents still wrap by default; the Line wrap setting hint documents the deep/large override and toggling wrap off still works.
+- **Tree view:** rows deeper than 6 levels get a depth-based minimum width so key/value/actions are never squeezed to zero width. The tree pane scrolls horizontally, and keyboard navigation, search reveals and JSONPath/schema reveals auto-scroll horizontally to keep the focused row's value and actions visible; navigating back to shallow rows returns the scroll position.
+- **Form view:** already widened the card and scrolled horizontally for deep expansion (QA-33); retained and covered by the deep regression test.
+- **Table view:** drill-down breadcrumbs are now a horizontally scrollable `<nav aria-label="Table path">` that auto-reveals the newest crumb; status/scan controls stay pinned and the root crumb remains reachable by scrolling back.
+
+Regression coverage: deep Code auto-unwrap + horizontal scroll, deep Tree keyboard focus auto-reveal + visible value/actions, deep Table breadcrumb scroll + root return, plus deep Form expand/scroll across Chromium, Firefox and WebKit.
+
+Evidence after this follow-up: **150/150 unit tests**, **130/130 Playwright tests** (desktop 40 × Chromium/Firefox/WebKit = 120; mobile 5 × Pixel 7/iPhone 13 = 10), clean typecheck/build, Lighthouse 100 on the deployed views.
+
 ## Open findings & limitations
 
 | # | Severity | Area | Finding | Recommendation |

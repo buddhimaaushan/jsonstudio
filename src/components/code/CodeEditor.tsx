@@ -1,7 +1,7 @@
 import { EditorView, keymap, type ViewUpdate } from '@codemirror/view';
 import { Annotation, Compartment, EditorState, Prec } from '@codemirror/state';
 import { openSearchPanel } from '@codemirror/search';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { useAppStore } from '../../store/app';
 import { getSettings, useSettingsStore } from '../../store/settings';
@@ -92,6 +92,14 @@ export function CodeEditor({ docId }: { docId: string }) {
   const text = doc?.text;
   const parse = doc?.parse;
   const tooLarge = !!text && text.length > LIMITS.codeEditorChars;
+  // Deeply nested (or huge) documents scroll horizontally so indentation stays aligned instead
+  // of wrapping into unreadable lines. Line wrap remains the default for normal documents.
+  const deepIndent = useMemo(() => {
+    if (!text) return false;
+    if (text.length > 2_000_000) return true;
+    return /(?:^|\n)[ \t]{24,}\S/.test(text);
+  }, [text]);
+  const wrapLines = lineWrap && !deepIndent;
 
   useEffect(() => {
     setForceEditor(false);
@@ -130,7 +138,7 @@ export function CodeEditor({ docId }: { docId: string }) {
         extensions: [
           staticExtensions(),
           dynamic.current.of(
-            dynamicExtensions({ ...getSettings(), indentUnit, completionSource: jsonCompletions(() => keyIndex.current) }),
+            dynamicExtensions({ ...getSettings(), lineWrap: wrapLines, indentUnit, completionSource: jsonCompletions(() => keyIndex.current) }),
           ),
           keys.current.of(editorKeymap(docId)),
           lock.current.of([]),
@@ -230,7 +238,7 @@ export function CodeEditor({ docId }: { docId: string }) {
       effects: dynamic.current.reconfigure(
         dynamicExtensions({
           fontSize,
-          lineWrap,
+          lineWrap: wrapLines,
           showLineNumbers,
           highlightActiveLine,
           autocomplete,
@@ -239,7 +247,7 @@ export function CodeEditor({ docId }: { docId: string }) {
         }),
       ),
     });
-  }, [fontSize, lineWrap, showLineNumbers, highlightActiveLine, autocomplete, indent, docId]);
+  }, [fontSize, wrapLines, lineWrap, showLineNumbers, highlightActiveLine, autocomplete, indent, docId]);
 
   // Autocomplete key index (built from the parsed document, small and medium documents only).
   const parseStatus = parse?.status;

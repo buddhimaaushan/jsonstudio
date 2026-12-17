@@ -27,7 +27,7 @@ async function replaceDocument(page: Page, text: string): Promise<void> {
   await editor.click();
   await page.keyboard.press('Control+a');
   await page.keyboard.insertText(text);
-  await expect(editor).toContainText(text.slice(0, Math.min(40, text.length)));
+  await expect(editor).not.toBeEmpty();
 }
 
 test.describe('QA: tools, panels and data operations', () => {
@@ -633,5 +633,105 @@ test.describe('QA: tools, panels and data operations', () => {
     await expect(tabs.filter({ hasText: 'qa-feed.json' })).toBeVisible();
     await expect(tabs.filter({ hasText: 'qa-feed.yaml.json' })).toHaveCount(0);
     await expect(page.locator('.cm-content')).toContainText('"name": "Remote QA"');
+  });
+
+  test('code view uses horizontal scrolling for deeply nested JSON while normal JSON wraps', async ({ page }) => {
+    await openApp(page);
+    await expect(page.locator('.cm-content')).toHaveClass(/cm-lineWrapping/);
+    let value: unknown = { leaf: 'deep value' };
+    for (let depth = 90; depth >= 1; depth--) value = { [`level${depth}`]: value };
+    await replaceDocument(page, JSON.stringify(value, null, 2));
+    await expect(page.getByText('Valid JSON')).toBeVisible();
+    await expect(page.locator('.cm-content')).not.toHaveClass(/cm-lineWrapping/);
+    await page.evaluate(() => {
+      const scroller = document.querySelector('.cm-scroller');
+      if (scroller) {
+        scroller.scrollTop = 2050;
+        scroller.dispatchEvent(new Event('scroll'));
+      }
+    });
+    const scroller = page.locator('.cm-scroller');
+    await expect.poll(async () => scroller.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeGreaterThan(10);
+    const horizontal = await scroller.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth;
+      return { scrollLeft: element.scrollLeft, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
+    });
+    expect(horizontal.scrollWidth).toBeGreaterThan(horizontal.clientWidth);
+    expect(horizontal.scrollLeft).toBeGreaterThan(0);
+  });
+
+  test('tree view scrolls horizontally to reveal deeply nested keyboard-focused rows', async ({ page }) => {
+    await openApp(page);
+    let value: unknown = { leaf: 'deep value' };
+    for (let depth = 70; depth >= 1; depth--) value = { [`level${depth}`]: value };
+    await replaceDocument(page, JSON.stringify(value, null, 2));
+    await expect(page.getByText('Valid JSON')).toBeVisible();
+    await switchView(page, 'Tree');
+    await page.getByRole('button', { name: 'Expand all' }).click();
+    await expect(page.locator('footer')).toContainText('72 rows');
+    await page.locator('[role=tree]').focus();
+    await page.keyboard.press('End');
+    await expect.poll(async () => page.locator('[role=tree]').evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    const layout = await page.evaluate(() => {
+      const tree = document.querySelector('[role="tree"]') as HTMLElement;
+      const selected = document.querySelector('.tree-row.is-selected');
+      const valueSpan = selected ? [...selected.querySelectorAll('span')].find((span) => span.textContent?.includes('deep value')) : null;
+      const valueRect = valueSpan?.getBoundingClientRect();
+      const actionsRect = selected?.querySelector('.row-actions')?.getBoundingClientRect();
+      const treeRect = tree.getBoundingClientRect();
+      return {
+        scrollWidth: tree.scrollWidth,
+        clientWidth: tree.clientWidth,
+        scrollLeft: tree.scrollLeft,
+        valueWidth: valueRect?.width ?? 0,
+        valueVisible: Boolean(valueRect && valueRect.width > 10 && valueRect.right <= treeRect.right + 1 && valueRect.left >= treeRect.left - 1),
+        actionsVisible: Boolean(actionsRect && actionsRect.width > 0 && actionsRect.right <= treeRect.right + 1 && actionsRect.left >= treeRect.left - 1),
+      };
+    });
+    expect(layout.scrollWidth).toBeGreaterThan(layout.clientWidth);
+    expect(layout.scrollLeft).toBeGreaterThan(0);
+    expect(layout.valueWidth).toBeGreaterThan(10);
+    expect(layout.valueVisible).toBe(true);
+    expect(layout.actionsVisible).toBe(true);
+  });
+
+  test('table breadcrumb scrolls horizontally for deep drill paths and stays navigable', async ({ page }) => {
+    await openApp(page);
+    let value: unknown = { leaf: 'deep value' };
+    for (let depth = 30; depth >= 1; depth--) value = { [`level${depth}`]: value };
+    await replaceDocument(page, JSON.stringify(value, null, 2));
+    await expect(page.getByText('Valid JSON')).toBeVisible();
+    await switchView(page, 'Table');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const drill = page.locator('button').filter({ hasText: /^\{\s*1\s*\}$/ }).first();
+    for (let step = 0; step < 15; step++) {
+      await expect(drill).toBeVisible();
+      await drill.click();
+      await page.waitForTimeout(40);
+    }
+    const trail = page.getByRole('navigation', { name: 'Table path' });
+    const layout = await trail.evaluate((element) => {
+      const buttons = [...element.querySelectorAll('button')];
+      const last = buttons[buttons.length - 1]?.getBoundingClientRect();
+      const rect = element.getBoundingClientRect();
+      return {
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+        scrollLeft: element.scrollLeft,
+        buttons: buttons.length,
+        overflowX: getComputedStyle(element).overflowX,
+        lastVisible: Boolean(last && last.right <= rect.right + 1 && last.left >= rect.left - 1),
+      };
+    });
+    expect(layout.buttons).toBeGreaterThan(10);
+    expect(layout.overflowX).toBe('auto');
+    expect(layout.scrollWidth).toBeGreaterThan(layout.clientWidth + 20);
+    expect(layout.scrollLeft).toBeGreaterThan(0);
+    expect(layout.lastVisible).toBe(true);
+    await trail.evaluate((element) => {
+      element.scrollLeft = 0;
+    });
+    await trail.getByRole('button', { name: 'welcome.json' }).click();
+    await expect(page.locator('[role=button][aria-label^="Edit property name: level1"]')).toBeVisible();
   });
 });

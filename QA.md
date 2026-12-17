@@ -4,7 +4,7 @@
 **Production URL:** https://jsonstudio.pages.dev/  
 **Repository:** https://github.com/buddhimaaushan/jsonstudio  
 **Build under test:** `main` with this QA cycle's fixes (production `vite build`)<br>
-**QA cycles:** 2026-12-15 (initial full QA); 2026-12-16 cycle 2 (regression, responsive, touch and functionality audit); 2026-12-16 cycle 3 (deep-dive edge-case, large-document, conversion and keyboard audit)<br>
+**QA cycles:** 2026-12-15 (initial full QA); 2026-12-16 cycle 2 (regression, responsive, touch and functionality audit); 2026-12-16 cycle 3 (deep-dive edge-case, large-document, conversion and keyboard audit); 2026-12-17 follow-up (deep-nesting horizontal scrolling across Code, Tree, Form and Table)<br>
 **Verdict:** **Pass for production.** No open P0/P1/P2 defects. Residual P3 / informational items are listed in section 11.
 
 ---
@@ -33,14 +33,15 @@ Out of scope: cryptographic review, formal penetration testing, physical iOS/And
 | Phase | Activity | Result |
 | --- | --- | --- |
 | 1. Static & dependencies | `npm run typecheck`, `npm run build`, `npm audit --omit=dev --audit-level=high` | Clean; 0 vulnerabilities |
-| 2. Automated regression | Unit tests, E2E on Chromium/Firefox/WebKit desktop + Pixel 7 (Chromium) and iPhone 13 (WebKit) mobile/touch profiles | **150/150 unit**, **121/121 Playwright** |
+| 2. Automated regression | Unit tests, E2E on Chromium/Firefox/WebKit desktop + Pixel 7 (Chromium) and iPhone 13 (WebKit) mobile/touch profiles | **150/150 unit**, **130/130 Playwright** |
 | 3. Live & privacy | Live asset/version check, network request log, response headers, share-link hash handling, local storage review, script-injection strings | First-party only; safe |
 | 4. Responsive visual audit | Geometry/overflow scan and screenshot review at 320×568, 360×740, 390×844, 640×800, 768×1024, 1024×768, 1280×800, 1440×900 (light/dark; every view, panels, dialogs, menus) | Layout defects found and fixed (QA-14–QA-19, QA-26–QA-30) |
 | 5. Functional deep-dive | Scripted/exploratory flows for tabs, views, tools, search, queries, schema, compare, converters, open (file/URL/paste/samples), analyzer, share, clipboard, settings, close/reload | Pass |
 | 6. Accessibility | Lighthouse on all views, panels and dialogs; keyboard traversal of Form/Table actions and document tabs; focus/opacity checks; touch target sizes | All audited surfaces 100 |
 | 7. Performance | Cold load, generated ~6.9 MB document open/view switches, 100k-record sample, 20.2 MB analyzer run | Pass; see section 7 |
 | 8. Cycle 3 deep-dive | Tree/Form/Table edge operations, multi-select/copy/paste/sort, deep nesting, XML/CSV/TOML/YAML/JSON5/TSV/query-string round-trips, huge (>32 MB) document fallback, background duplicate scan, drag/drop, share preview/raw links, all keyboard shortcuts, command-palette focus trap, 320px/landscape/mobile panels | 6 new defects fixed; all checks pass |
-| 9. Fix & regression | Every defect fixed, regression tests added, docs updated, CI + Cloudflare deployment verified | Complete |
+| 9. Deep-nesting UX follow-up (2026-12-17) | Horizontal scrolling with real indentation across Code, Tree, Form and Table; deep Code auto-unwraps, Tree focus auto-reveals rows horizontally, Table breadcrumb trail scrolls; geometry/screenshot checks across views | QA-39 fixed; deep regression tests added in all desktop engines |
+| 10. Fix & regression | Every defect fixed, regression tests added, docs updated, CI + Cloudflare deployment verified | Complete |
 
 ### Test environments
 
@@ -56,15 +57,15 @@ Out of scope: cryptographic review, formal penetration testing, physical iOS/And
 | --- | --- |
 | TypeScript | Clean (`tsc --noEmit`) |
 | Unit tests | **150/150 passing** (10 files) |
-| Playwright desktop | **37 tests × 3 engines = 111/111**: app 8 + QA 29 per engine |
+| Playwright desktop | **40 tests × 3 engines = 120/120**: app 8 + QA 32 per engine |
 | Playwright mobile/touch | **5 tests × 2 profiles = 10/10** (Pixel 7 / iPhone 13) |
-| **Total Playwright** | **121/121 passing** |
+| **Total Playwright** | **130/130 passing** |
 | Production build | Pass |
 | Dependency audit | `npm audit --omit=dev`: 0 vulnerabilities |
 | GitHub Actions CI | Green on `main` after each push (typecheck, unit, build, all 5 Playwright projects) |
 | Cloudflare Pages | Git-connected project `jsonstudio`, auto-deploy from `main`, live at `jsonstudio.pages.dev` |
 
-E2E coverage includes: welcome views and split view, unified undo across views, persisted undo after reload, labelled Minify undo, lossless numbers, analyzer duplicates/report/open-in-editor/URL analysis, schema draft-2020-12, full converters including XML attribute round-trips, paste/file/URL/YAML-URL open, share links, downloads, invalid/empty docs, query engines, tree search/filter/replace, table edit/sort/apply/undo/scan-all, form editing/array/deep-nesting operations, close confirmation/close all, session persistence, keyboard tabs, command-palette focus trap, global format/minify/search shortcuts, 320px dialogs, and the regression tests listed in section 10.
+E2E coverage includes: welcome views and split view, unified undo across views, persisted undo after reload, labelled Minify undo, lossless numbers, analyzer duplicates/report/open-in-editor/URL analysis, schema draft-2020-12, full converters including XML attribute round-trips, paste/file/URL/YAML-URL open, share links, downloads, invalid/empty docs, query engines, tree search/filter/replace, table edit/sort/apply/undo/scan-all, form editing/array/deep-nesting operations, deep horizontal scrolling in Code/Tree/Form and Table breadcrumbs, close confirmation/close all, session persistence, keyboard tabs, command-palette focus trap, global format/minify/search shortcuts, 320px dialogs, and the regression tests listed in section 10.
 
 ---
 
@@ -74,10 +75,11 @@ E2E coverage includes: welcome views and split view, unified undo across views, 
 | --- | --- | --- |
 | Documents & tabs | Welcome, open sample/second document, new empty document, duplicate, rename (double-click/F2), close/middle-click/context, close others/all, close confirmation, disable confirmation, session restore with multiple docs/rename/active tab | Pass |
 | Document tabs keyboard | Roving tabindex, ArrowLeft/ArrowRight switch and focus, F2 rename, focus-visible close button, coarse-pointer close visibility | Pass (QA-30) |
-| Code view | Load/edit, syntax errors, format/minify/sort/escape/unescape, search panel replace-all + undo, repair, line wrap/numbers, font size, share-link/content restore | Pass |
-| Tree view | Browse, expand/collapse, inline key/value edit, Insert, type conversion, multi-select Shift+Arrow + delete/undo, Alt+Arrow reorder, context Sort by key/value, copy/paste with unique key, drag reorder, touch long-press and grip drag, copy JSONPath/JSON Pointer, mobile toolbar/search | Pass (QA-15, QA-28, QA-29) |
-| Form view | Field labels, string/number/boolean/null conversion, add property, duplicate/remove, array reorder/remove, touch-visible actions, 320–390 layout, F2 rename; deep nesting auto-opens about 6 JSON levels, keeps real indentation at every depth, wraps actions and widens the card; deeper expansion scrolls horizontally | Pass (QA-14, QA-16, QA-33) |
-| Table view | Virtualization, column inference, scan-all 20,005 rows, view sort + Apply order + undo, exact numeric sort, primitive/mixed arrays, boolean toggle edit, missing nested-column add, cell edit, add property/item, delete/undo, nested drill-down/breadcrumb, accessible names | Pass (QA-26, QA-27) |
+| Code view | Load/edit, syntax errors, format/minify/sort/escape/unescape, search panel replace-all + undo, repair, line wrap/numbers, font size, share-link/content restore; normal docs wrap, deeply nested (≥24 leading whitespace) and >2M documents auto-switch to horizontal scrolling so indentation stays aligned | Pass (QA-39) |
+| Tree view | Browse, expand/collapse, inline key/value edit, Insert, type conversion, multi-select Shift+Arrow + delete/undo, Alt+Arrow reorder, context Sort by key/value, copy/paste with unique key, drag reorder, touch long-press and grip drag, copy JSONPath/JSON Pointer, mobile toolbar/search; deep rows widen with real indentation, pane scrolls horizontally, and keyboard/reveal focus auto-scrolls the target row into view with readable value and actions | Pass (QA-15, QA-28, QA-29, QA-39) |
+| Form view | Field labels, string/number/boolean/null conversion, add property, duplicate/remove, array reorder/remove, touch-visible actions, 320–390 layout, F2 rename; deep nesting auto-opens about 6 JSON levels, keeps real indentation at every depth, wraps actions and widens the card; deeper expansion scrolls horizontally | Pass (QA-14, QA-16, QA-33, QA-39) |
+| Table view | Virtualization, column inference, scan-all 20,005 rows, view sort + Apply order + undo, exact numeric sort, primitive/mixed arrays, boolean toggle edit, missing nested-column add, cell edit, add property/item, delete/undo, nested drill-down, accessible names; breadcrumb trail scrolls horizontally, auto-reveals the newest crumb, and root remains reachable at narrow widths | Pass (QA-26, QA-27, QA-39) |
+| Deep-nesting horizontal scrolling (all views) | Deep indentation preserved instead of squeezed/truncated: Code auto-unwrap + horizontal scroller; Tree row min-width + horizontal auto-reveal; Form card grows + pane scroll; Table scrollable breadcrumb trail; shallow/mobile layouts keep normal widths and wrapping for normal JSON | Pass (QA-39) |
 | Split view | Toggle, code + tree, secondary mode switch (Form), resize separator, shared undo/sync, close split | Pass |
 | Formatting & tools | Format, Minify, sort A→Z/Z→A, Escape/Unescape Unicode, escape/unescape JSON string, Base64, URL encode/decode, Stringify/Parse; undo steps; lossless numbers preserved | Pass |
 | Format on unsaved tree edits | Tree edit → Minify/Format label and undo restores pre-format edit, second undo restores model edit | Pass (verified in exploratory script) |
@@ -134,6 +136,7 @@ Reviewed at 320×568, 360×740, 390×844, 640×800, 768×1024, 1024×768, 1280×
 - **Settings copy (QA-17):** font-size hint now accurately says Code editor font size.
 - **Deep nesting in Form (QA-33):** Form auto-opens about six JSON levels, keeps full indentation at every depth, wraps action clusters and enforces a readable minimum field width. Deeper containers open one level at a time; the card widens and the Form pane scrolls horizontally once expanded content exceeds the viewport. The built-in 500-level sample and deep regression documents render and expand cleanly without crashing.
 - **Command palette (QA-36):** keyboard focus is trapped inside the palette, Escape works from result buttons as well as the input, and focus returns to the trigger on close.
+- **Deep-nesting horizontal scrolling in every view (QA-39):** Code view auto-disables wrapping for deeply nested (or huge) documents so lines scroll horizontally with indentation intact; Tree rows widen at depth so key/value/actions stay readable and horizontal scroll automatically follows keyboard/reveal focus; Form keeps true indentation with a widening card and horizontal pane scroll; Table drill-down breadcrumbs scroll horizontally and keep the newest segment visible. Normal documents keep their existing wrap/width behaviour.
 
 ---
 
@@ -286,6 +289,12 @@ Physical iOS/Android hardware was not available. Mobile coverage uses Playwright
 | QA-37 | Medium | Keyboard shortcuts | Documented Minify shortcut `Shift+Alt+M` was never bound; Format `Mod+Enter` worked only in Code view; Ctrl+F in Form/Table was swallowed with no search UI. | Global handlers for `Mod+Enter` and `Shift+Alt+M` (respecting text inputs outside CodeMirror); Ctrl+F from Form/Table switches to Tree and opens document search. Verified in all engines. |
 | QA-38 | Low | Open dialog / drop | The dialog drop zone opened only the first of multiple dropped files, while the file input supports multiple. | Drop handler now iterates all dropped files like the input handler. |
 
+### QA follow-up (2026-12-17) — deep-nesting UX across all views, fixed
+
+| ID | Severity | Area | Finding | Resolution |
+| --- | --- | --- | --- | --- |
+| QA-39 | Medium | Deep nesting / all views | Horizontal scrolling for deep nesting existed only in Form. Code view wrapped deeply indented lines into unreadable continuations; Tree rows kept viewport width, squeezing deep values to zero width and losing focus horizontally when navigating by keyboard; Table breadcrumbs used `overflow-hidden`, clipping deep drill paths at narrow widths. | Code auto-disables line wrap when leading indentation ≥24 whitespace chars (or document >2M chars) and scrolls horizontally; Tree rows get a depth-based minimum width (`depth > 6`) and keyboard/reveal focus auto-scrolls the pane horizontally to show value + actions; Form keeps horizontal scroll with true indentation (QA-33); Table breadcrumb trail is a horizontally scrollable `<nav aria-label="Table path">` that auto-reveals the newest crumb. Regression tests cover Code, Tree and Table in all three desktop engines; normal docs retain wrapping/widths. |
+
 No open P0, P1 or P2 defects.
 
 ---
@@ -303,7 +312,7 @@ No open P0, P1 or P2 defects.
 | R-7 | Info | Open dialog conversion silently falls back to raw text when a non-JSON extension fails conversion | Rare malformed-file case; invalid JSON is reported in the editor and Repair remains available |
 | R-8 | Info | Persistence >128 MB / history trimming and huge-document analyzer limits are bounded by design | Documented; session warning for >128 MB |
 | R-9 | Info | TOML has no null value (null keys are omitted on export); XML has no null and round-trips it as an empty element; third-party formats may approximate raw decimals | Converter notes shown in UI; JSON path is lossless |
-| R-10 | Info | Form/Table intentionally show a limited number of levels/rows initially; deeply nested containers are manually expandable and Form scrolls horizontally as depth grows | Keeps deeply nested documents responsive while preserving clear indentation; Tree view provides full virtualization for all levels |
+| R-10 | Info | Form/Table intentionally show a limited number of levels/rows initially; deeply nested containers are manually expandable and all views switch to horizontal scrolling as depth grows | Code auto-unwraps deep/huge docs, Tree rows widen and auto-reveal focus horizontally, Form widens and scrolls, Table breadcrumbs scroll; keeps deeply nested documents responsive and readable |
 
 ---
 
@@ -311,10 +320,11 @@ No open P0, P1 or P2 defects.
 
 - [x] Typecheck clean and production build succeeds.
 - [x] **150/150 unit tests** pass.
-- [x] **121/121 Playwright tests** pass across Chromium, Firefox, WebKit and two mobile/touch device profiles (desktop 37 × 3 = 111; mobile 5 × 2 = 10).
+- [x] **130/130 Playwright tests** pass across Chromium, Firefox, WebKit and two mobile/touch device profiles (desktop 40 × 3 = 120; mobile 5 × 2 = 10).
 - [x] All audited surfaces score 100 for Lighthouse Accessibility, Best Practices and SEO; keyboard/touch checks pass.
 - [x] No open P0/P1/P2 defects; all QA cycle 2 findings fixed with regression coverage where practical.
 - [x] Responsive audit passes at 320–1440px; dialog actions/tabs stay on-screen at 320px; header exposes tools at all widths via toolbar or More tools.
+- [x] Deeply nested documents preserve real indentation and use horizontal scrolling in Code, Tree, Form and Table (Code/Tree/Form/Table regression tests pass in Chromium, Firefox and WebKit).
 - [x] Privacy/security review passes: first-party-only network, local storage, safe hash links, XSS text handling, 0 vulnerable production dependencies.
 - [x] Performance meets interactive expectations on generated 6.9 MB and 17 MB samples, a 38 MB document fallback path and a 20.2 MB analyzer file.
 - [x] Git-connected Cloudflare Pages deployment live and automatic from `main`.
@@ -330,7 +340,7 @@ npm ci
 npm run typecheck
 npm test                 # Vitest: 150 tests
 npx playwright install chromium firefox webkit
-npm run test:e2e         # Playwright: 121 tests across 5 projects (builds + previews production bundle)
+npm run test:e2e         # Playwright: 130 tests across 5 projects (builds + previews production bundle)
 npm run build
 npm run preview          # serve production build for manual/Lighthouse checks
 npm audit --omit=dev --audit-level=high
@@ -342,7 +352,7 @@ Manual Lighthouse checklist: Code/Tree/Form/Table views; open/close Query, Schem
 
 ## 14. Evidence summary
 
-- E2E: `e2e/app.spec.ts` (8), `e2e/qa.spec.ts` (29), `e2e/mobile.spec.ts` (5) — **121/121** passing across the projects listed in `playwright.config.ts`.
+- E2E: `e2e/app.spec.ts` (8), `e2e/qa.spec.ts` (32), `e2e/mobile.spec.ts` (5) — **130/130** passing across the projects listed in `playwright.config.ts`.
 - Live deployed URL: https://jsonstudio.pages.dev/; source: https://github.com/buddhimaaushan/jsonstudio.
 - CI: GitHub Actions workflow `.github/workflows/ci.yml` (typecheck, unit, build, all Playwright projects) green on `main` after QA fixes.
 - Deployment: Cloudflare Pages project `jsonstudio` connected to `main`; `_headers` and asset caching verified live.

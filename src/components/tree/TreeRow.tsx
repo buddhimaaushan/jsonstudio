@@ -206,6 +206,9 @@ export const TreeRow = memo(function TreeRow(props: TreeRowProps) {
   const pressStart = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const lastPointerType = useRef('mouse');
+  // Deep rows keep enough room for indentation, key/value content and row actions; the tree
+  // pane scrolls horizontally when the widest rendered row exceeds the viewport.
+  const minRowWidth = depth > 6 ? depth * 16 + 8 + (rowHeight >= TOUCH_ROW_HEIGHT ? 390 : 350) : undefined;
 
   const cancelLongPress = () => {
     if (pressTimer.current !== null) {
@@ -235,7 +238,7 @@ export const TreeRow = memo(function TreeRow(props: TreeRowProps) {
       } ${dropMode === 'after' ? 'is-drop-after' : ''} ${dropMode === 'inside' ? 'is-drop-inside' : ''} ${
         dragging ? 'is-dragging' : ''
       } ${editing ? 'is-editing' : ''}`}
-      style={{ top: props.index * rowHeight, height: rowHeight }}
+      style={{ top: props.index * rowHeight, height: rowHeight, minWidth: minRowWidth }}
       draggable={!readOnly && !editing}
       data-node-id={node.id}
       onClick={(event) => {

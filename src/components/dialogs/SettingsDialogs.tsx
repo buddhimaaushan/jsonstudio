@@ -51,7 +51,7 @@ export function SettingsDialog() {
           </Row>
         </Section>
         <Section title="Editor">
-          <Row label="Line wrap">
+          <Row label="Line wrap" hint="Deeply nested or huge documents scroll horizontally instead.">
             <Toggle checked={settings.lineWrap} onChange={(value) => settings.set('lineWrap', value)} label="Line wrap" />
           </Row>
           <Row label="Line numbers">

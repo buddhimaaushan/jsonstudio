@@ -49,6 +49,13 @@ export function TableView({ docId }: { docId: string }) {
   const [fullScan, setFullScan] = useState<{ rootId: number; version: number; keys: string[]; sawPrimitive: boolean } | null>(null);
   const [scanProgress, setScanProgress] = useState<number | null>(null);
   const scanToken = useRef(0);
+  const trailRef = useRef<HTMLDivElement>(null);
+
+  // Keep the newest breadcrumb visible when drilling deeply; the trail scrolls horizontally.
+  useEffect(() => {
+    const element = trailRef.current;
+    if (element) element.scrollLeft = element.scrollWidth;
+  }, [trail]);
 
   const root = trail.length && model ? (trail[trail.length - 1] as TreeNode) : (model?.root ?? null);
 
@@ -233,19 +240,21 @@ export function TableView({ docId }: { docId: string }) {
           </Button>
         </div>
       )}
-      <div className="flex min-w-0 items-center gap-1 overflow-hidden border-b border-line px-3 py-1.5 text-xs">
-        <button type="button" className="rounded px-1.5 py-0.5 text-fg-muted hover:bg-surface-hover hover:text-fg" onClick={() => setTrail([])}>
-          {doc?.name ?? 'root'}
-        </button>
-        {trail.map((node, index) => (
-          <span key={node.id} className="flex items-center gap-1">
-            <ChevronRight className="h-3 w-3 text-fg-subtle" />
-            <button type="button" className="rounded px-1.5 py-0.5 text-fg-muted hover:bg-surface-hover hover:text-fg" onClick={() => setTrail(trail.slice(0, index + 1))}>
-              {String(node.key)}
-            </button>
-          </span>
-        ))}
-        <span className="ml-auto flex items-center gap-2 text-fg-subtle tabular">
+      <div className="flex min-w-0 items-center gap-2 border-b border-line px-3 py-1.5 text-xs">
+        <nav ref={trailRef} aria-label="Table path" className="scrollbar-none flex min-w-0 flex-1 items-center gap-1 overflow-x-auto whitespace-nowrap">
+          <button type="button" className="shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-fg-muted hover:bg-surface-hover hover:text-fg" onClick={() => setTrail([])}>
+            {doc?.name ?? 'root'}
+          </button>
+          {trail.map((node, index) => (
+            <span key={node.id} className="flex shrink-0 items-center gap-1">
+              <ChevronRight className="h-3 w-3 shrink-0 text-fg-subtle" />
+              <button type="button" className="shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-fg-muted hover:bg-surface-hover hover:text-fg" onClick={() => setTrail(trail.slice(0, index + 1))}>
+                {String(node.key)}
+              </button>
+            </span>
+          ))}
+        </nav>
+        <span className="ml-auto flex shrink-0 items-center gap-2 text-fg-subtle tabular">
           {sort && <span className="rounded bg-accent-soft px-1.5 py-0.5 text-accent">view sort</span>}
           {sort && (
             <Button size="xs" variant="subtle" onClick={applyOrder}>

@@ -52,6 +52,7 @@ export function TreeView({ docId }: { docId: string }) {
   const dropRef = useRef<{ index: number; mode: DropMode } | null>(null);
   const endTouchDrag = useRef<(() => void) | null>(null);
   const lastSearchRequest = useRef(searchRequest);
+  const pendingAlignDepth = useRef<number | null>(null);
 
   useEffect(() => {
     if (searchRequest === lastSearchRequest.current) return;
@@ -60,15 +61,43 @@ export function TreeView({ docId }: { docId: string }) {
     if (state.activeId === docId && state.mode === 'tree') setSearchOpen(true);
   }, [searchRequest, docId]);
 
+  const applyPendingAlign = useCallback(() => {
+    const depth = pendingAlignDepth.current;
+    const scroller = scrollerRef.current;
+    if (depth === null || !scroller) return;
+    const base = rowHeight >= TOUCH_ROW_HEIGHT ? 390 : 350;
+    const needed = depth > 6 ? depth * 16 + 8 + base : 0;
+    // Wait until the virtualizer has rendered the target row and the pane has its scroll width.
+    if (needed > 0 && scroller.scrollWidth < needed - 1) return;
+    scroller.scrollLeft = depth > 6 ? Math.max(0, needed - scroller.clientWidth) : 0;
+    pendingAlignDepth.current = null;
+  }, [rowHeight]);
+
+  const alignHorizontal = useCallback(
+    (depth: number) => {
+      pendingAlignDepth.current = depth;
+      requestAnimationFrame(applyPendingAlign);
+    },
+    [applyPendingAlign],
+  );
+
+  // The target row may only be mounted after the virtualizer reacts to the vertical scroll.
+  useEffect(() => {
+    if (pendingAlignDepth.current !== null) applyPendingAlign();
+  }, [virtual.start, virtual.end, applyPendingAlign]);
+
   // Panels and the command palette can ask the tree to scroll to a row.
   useEffect(() => {
     const handler = (event: Event) => {
-      const index = (event as CustomEvent<number>).detail;
+      const detail = (event as CustomEvent<number | { index: number; depth?: number }>).detail;
+      const index = typeof detail === 'number' ? detail : detail?.index;
       if (typeof index === 'number') virtual.scrollToIndex(index, 'center');
+      const depth = typeof detail === 'object' && detail ? detail.depth : undefined;
+      if (typeof depth === 'number') alignHorizontal(depth);
     };
     document.addEventListener('json-studio:reveal-row', handler as EventListener);
     return () => document.removeEventListener('json-studio:reveal-row', handler as EventListener);
-  }, [virtual.scrollToIndex]);
+  }, [virtual.scrollToIndex, alignHorizontal]);
 
   // Drop the inline editor if its node disappeared (undo, removal, re-parse).
   useEffect(() => {
@@ -78,9 +107,12 @@ export function TreeView({ docId }: { docId: string }) {
   const ensureVisible = useCallback(
     (node: TreeNode) => {
       const index = model?.viewRowOf(node) ?? -1;
-      if (index >= 0) virtual.scrollToIndex(index);
+      if (index >= 0) {
+        virtual.scrollToIndex(index);
+        alignHorizontal(node.depth);
+      }
     },
-    [model, virtual.scrollToIndex],
+    [model, virtual.scrollToIndex, alignHorizontal],
   );
 
   const startEdit = useCallback(
@@ -438,7 +470,10 @@ export function TreeView({ docId }: { docId: string }) {
           docTreeDirty={!!doc?.treeDirty}
           onReveal={(node) => {
             const index = model.viewRowOf(node);
-            if (index >= 0) virtual.scrollToIndex(index, 'center');
+            if (index >= 0) {
+              virtual.scrollToIndex(index, 'center');
+              alignHorizontal(node.depth);
+            }
           }}
           onClose={() => {
             setSearchOpen(false);
