@@ -184,7 +184,7 @@ test.describe('mobile & touch (emulated coarse pointer)', () => {
     }
     await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
 
-    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('button', { name: 'File menu' }).click();
     await page.getByRole('menuitem', { name: /Share link…/ }).click();
     dialog = page.getByRole('dialog', { name: 'Share this document' });
     await expect(dialog.locator('input')).not.toHaveValue('');

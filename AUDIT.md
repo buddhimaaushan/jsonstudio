@@ -45,7 +45,7 @@ Date: 2026-12-12 · Scope: the whole app (code, tree, form, table views, panels,
 10. **Tree keyboard navigation did not work after clicking a row** (the tree container never received focus). Rows now focus the tree; `aria-activedescendant` tracks the focused row.
 11. **Hover-only row actions unmounted an open ⋯ menu** when the pointer moved toward it. Menus stay pinned while open.
 12. **Filter mode silently made Form/Table read-only** (edits were discarded without feedback). The tree-only filter is cleared when leaving the tree, and search highlights are cleared too.
-13. **Missing Tailwind theme tokens** (`accent-fg`, `surface-hover`): the primary Save button had low contrast (Lighthouse failure) and *all* hover backgrounds were missing. Added; contrast fixed.
+13. **Missing Tailwind theme tokens** (`accent-fg`, `surface-hover`): the primary File menu button (then labelled Save) had low contrast (Lighthouse failure) and *all* hover backgrounds were missing. Added; contrast fixed.
 14. **Icon-only header buttons had no accessible names** at narrow widths; sliders were unlabelled; CodeMirror had no `aria-label`. All fixed.
 15. **App could hang on “Loading…”** if IndexedDB was wedged (e.g. during deletion). Boot now times out after 4 s and the error boundary uses a safe session reset.
 16. **Worker failure broke schema validation silently.** Null-message guard added plus an automatic main-thread Ajv fallback.
@@ -228,6 +228,15 @@ Extended horizontal scrolling with true indentation from Form to every view:
 Regression coverage: deep Code auto-unwrap + horizontal scroll, deep Tree keyboard focus auto-reveal + visible value/actions, deep Table breadcrumb scroll + root return, plus deep Form expand/scroll across Chromium, Firefox and WebKit.
 
 Evidence after this follow-up: **150/150 unit tests**, **130/130 Playwright tests** (desktop 40 × Chromium/Firefox/WebKit = 120; mobile 5 × Pixel 7/iPhone 13 = 10), clean typecheck/build, Lighthouse 100 on the deployed views.
+
+## File menu naming follow-up (QA-40, 2026-12-17)
+
+The primary header dropdown was labelled **Save** although it contains Download, Save to disk, Copy to clipboard, Copy share link, Share link, Convert / import and Compare documents. Users looking for Compare could not find it and the label did not describe the menu's scope.
+
+- Renamed the trigger to **File** with a `FileJson` icon and a chevron on desktop (visible name at ≥768px; icon-only on phones with `aria-label="File menu"`).
+- Grouped the menu under **Save & export** (Download, Save to disk…), **Share & copy** (Copy to clipboard, Copy share link, Share link…) and **Convert & compare** (Convert / import…, Compare documents…).
+- Renamed the command-palette category for `save.*` commands from “Save & share” to **File**.
+- Updated desktop/mobile E2E selectors and extended the download test to assert the trigger name and section labels; all previous counts remain (150 unit, 130 Playwright).
 
 ## Open findings & limitations
 

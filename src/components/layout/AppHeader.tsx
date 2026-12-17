@@ -1,5 +1,6 @@
 import {
   Braces,
+  ChevronDown,
   Code2,
   Columns2,
   Copy,
@@ -95,15 +96,18 @@ export function AppHeader() {
     })),
   ];
 
-  const saveItems: MenuItem[] = [
+  const fileItems: MenuItem[] = [
+    { type: 'label', label: 'Save & export' },
     { label: 'Download', icon: <Download />, shortcut: `Mod+S`, onSelect: () => runCommand('save.download') },
     { label: 'Save to disk…', icon: <SaveIcon />, shortcut: 'Mod+Shift+S', onSelect: () => runCommand('save.disk') },
-    { label: 'Copy to clipboard', icon: <Copy />, onSelect: () => runCommand('save.copy') },
     { type: 'separator' },
+    { type: 'label', label: 'Share & copy' },
+    { label: 'Copy to clipboard', icon: <Copy />, onSelect: () => runCommand('save.copy') },
     { label: 'Copy share link', icon: <Share2 />, onSelect: () => runCommand('save.shareCopy') },
     { label: 'Share link…', icon: <Share2 />, onSelect: () => runCommand('save.share') },
-    { label: 'Convert / import…', icon: <Repeat />, shortcut: '', onSelect: () => runCommand('save.convert') },
     { type: 'separator' },
+    { type: 'label', label: 'Convert & compare' },
+    { label: 'Convert / import…', icon: <Repeat />, onSelect: () => runCommand('save.convert') },
     { label: 'Compare documents…', icon: <Columns2 />, onSelect: () => runCommand('save.compare') },
   ];
 
@@ -244,10 +248,11 @@ export function AppHeader() {
           }
         />
         <ActionMenu
-          items={saveItems}
+          items={fileItems}
           trigger={
-            <Button size="sm" variant="primary" aria-label="Save document" icon={<Download className="h-4 w-4" />}>
-              <span className="hidden md:inline">Save</span>
+            <Button size="sm" variant="primary" aria-label="File menu" icon={<FileJson className="h-4 w-4" />}>
+              <span className="hidden md:inline">File</span>
+              <ChevronDown className="hidden h-3.5 w-3.5 opacity-70 md:block" aria-hidden="true" />
             </Button>
           }
         />

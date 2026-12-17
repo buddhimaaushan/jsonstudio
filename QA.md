@@ -4,7 +4,7 @@
 **Production URL:** https://jsonstudio.pages.dev/  
 **Repository:** https://github.com/buddhimaaushan/jsonstudio  
 **Build under test:** `main` with this QA cycle's fixes (production `vite build`)<br>
-**QA cycles:** 2026-12-15 (initial full QA); 2026-12-16 cycle 2 (regression, responsive, touch and functionality audit); 2026-12-16 cycle 3 (deep-dive edge-case, large-document, conversion and keyboard audit); 2026-12-17 follow-up (deep-nesting horizontal scrolling across Code, Tree, Form and Table)<br>
+**QA cycles:** 2026-12-15 (initial full QA); 2026-12-16 cycle 2 (regression, responsive, touch and functionality audit); 2026-12-16 cycle 3 (deep-dive edge-case, large-document, conversion and keyboard audit); 2026-12-17 follow-up (deep-nesting horizontal scrolling across Code, Tree, Form and Table); 2026-12-17 follow-up (File menu naming and grouping)<br>
 **Verdict:** **Pass for production.** No open P0/P1/P2 defects. Residual P3 / informational items are listed in section 11.
 
 ---
@@ -41,7 +41,8 @@ Out of scope: cryptographic review, formal penetration testing, physical iOS/And
 | 7. Performance | Cold load, generated ~6.9 MB document open/view switches, 100k-record sample, 20.2 MB analyzer run | Pass; see section 7 |
 | 8. Cycle 3 deep-dive | Tree/Form/Table edge operations, multi-select/copy/paste/sort, deep nesting, XML/CSV/TOML/YAML/JSON5/TSV/query-string round-trips, huge (>32 MB) document fallback, background duplicate scan, drag/drop, share preview/raw links, all keyboard shortcuts, command-palette focus trap, 320px/landscape/mobile panels | 6 new defects fixed; all checks pass |
 | 9. Deep-nesting UX follow-up (2026-12-17) | Horizontal scrolling with real indentation across Code, Tree, Form and Table; deep Code auto-unwraps, Tree focus auto-reveals rows horizontally, Table breadcrumb trail scrolls; geometry/screenshot checks across views | QA-39 fixed; deep regression tests added in all desktop engines |
-| 10. Fix & regression | Every defect fixed, regression tests added, docs updated, CI + Cloudflare deployment verified | Complete |
+| 10. File menu follow-up (2026-12-17) | Renamed the primary **Save** menu button to **File** (it holds download, save-to-disk, copy, share, convert and compare) and grouped its items under Save & export / Share & copy / Convert & compare; command-palette category renamed to File; checked at 320–1440px | QA-40 fixed; existing regression assertions extended, no change in test count |
+| 11. Fix & regression | Every defect fixed, regression tests added, docs updated, CI + Cloudflare deployment verified | Complete |
 
 ### Test environments
 
@@ -137,6 +138,7 @@ Reviewed at 320×568, 360×740, 390×844, 640×800, 768×1024, 1024×768, 1280×
 - **Deep nesting in Form (QA-33):** Form auto-opens about six JSON levels, keeps full indentation at every depth, wraps action clusters and enforces a readable minimum field width. Deeper containers open one level at a time; the card widens and the Form pane scrolls horizontally once expanded content exceeds the viewport. The built-in 500-level sample and deep regression documents render and expand cleanly without crashing.
 - **Command palette (QA-36):** keyboard focus is trapped inside the palette, Escape works from result buttons as well as the input, and focus returns to the trigger on close.
 - **Deep-nesting horizontal scrolling in every view (QA-39):** Code view auto-disables wrapping for deeply nested (or huge) documents so lines scroll horizontally with indentation intact; Tree rows widen at depth so key/value/actions stay readable and horizontal scroll automatically follows keyboard/reveal focus; Form keeps true indentation with a widening card and horizontal pane scroll; Table drill-down breadcrumbs scroll horizontally and keep the newest segment visible. Normal documents keep their existing wrap/width behaviour.
+- **File menu naming and grouping (QA-40):** the primary dropdown in the header was labelled **Save** even though it also holds copy, share, convert and compare. It is now labelled **File** with a `FileJson` icon and chevron (visible name at ≥768px, icon-only on phones with accessible name “File menu”) and its items are grouped as **Save & export** (Download, Save to disk…), **Share & copy** (Copy to clipboard, Copy share link, Share link…) and **Convert & compare** (Convert / import…, Compare documents…). The command palette groups these commands under **File** too.
 
 ---
 
@@ -295,6 +297,12 @@ Physical iOS/Android hardware was not available. Mobile coverage uses Playwright
 | --- | --- | --- | --- | --- |
 | QA-39 | Medium | Deep nesting / all views | Horizontal scrolling for deep nesting existed only in Form. Code view wrapped deeply indented lines into unreadable continuations; Tree rows kept viewport width, squeezing deep values to zero width and losing focus horizontally when navigating by keyboard; Table breadcrumbs used `overflow-hidden`, clipping deep drill paths at narrow widths. | Code auto-disables line wrap when leading indentation ≥24 whitespace chars (or document >2M chars) and scrolls horizontally; Tree rows get a depth-based minimum width (`depth > 6`) and keyboard/reveal focus auto-scrolls the pane horizontally to show value + actions; Form keeps horizontal scroll with true indentation (QA-33); Table breadcrumb trail is a horizontally scrollable `<nav aria-label="Table path">` that auto-reveals the newest crumb. Regression tests cover Code, Tree and Table in all three desktop engines; normal docs retain wrapping/widths. |
 
+### File menu follow-up (2026-12-17) — fixed
+
+| ID | Severity | Area | Finding | Resolution |
+| --- | --- | --- | --- | --- |
+| QA-40 | Low | Header / naming | The primary header dropdown was labelled **Save**, but it contains Download, Save to disk, Copy, Share link, Convert/import and Compare documents. Users looking for Compare could not find it, and the label did not describe the menu's scope. | Renamed to **File** with a file icon and chevron on desktop (icon-only on phones with `aria-label="File menu"`); grouped items under **Save & export**, **Share & copy** and **Convert & compare**; command palette category renamed to **File**. Regression assertions check the trigger name and section labels in the download test and use the new name across desktop/mobile tests. |
+
 No open P0, P1 or P2 defects.
 
 ---
@@ -325,6 +333,7 @@ No open P0, P1 or P2 defects.
 - [x] No open P0/P1/P2 defects; all QA cycle 2 findings fixed with regression coverage where practical.
 - [x] Responsive audit passes at 320–1440px; dialog actions/tabs stay on-screen at 320px; header exposes tools at all widths via toolbar or More tools.
 - [x] Deeply nested documents preserve real indentation and use horizontal scrolling in Code, Tree, Form and Table (Code/Tree/Form/Table regression tests pass in Chromium, Firefox and WebKit).
+- [x] The File menu trigger and grouped sections are verified in desktop and mobile E2E (QA-40).
 - [x] Privacy/security review passes: first-party-only network, local storage, safe hash links, XSS text handling, 0 vulnerable production dependencies.
 - [x] Performance meets interactive expectations on generated 6.9 MB and 17 MB samples, a 38 MB document fallback path and a 20.2 MB analyzer file.
 - [x] Git-connected Cloudflare Pages deployment live and automatic from `main`.

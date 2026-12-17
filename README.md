@@ -23,7 +23,7 @@ A fast, beautiful, **100% client-side** JSON workspace – an alternative to jso
 - **Unified undo & redo** – one document-level operation log shared by Code, Tree, Form and Table: a tree edit can be undone from the code editor and a code edit can be undone from the tree, in true chronological order. Format / Minify / Sort keys / Repair / text tools are recorded as labelled, undoable steps, explicit formatting choices are preserved across later tree undo, formatting unsaved tree edits is itself an undoable step (text + style toggle), and in split view tree edits are mirrored into the code pane immediately
 - **Repair JSON** – fixes comments, single quotes, trailing commas, unquoted keys, Python literals and more (jsonrepair)
 - **Search & replace** – literal or regular expression (regex runs in a worker with a timeout), case sensitivity, keys/values scope, "filter" mode that narrows the tree to matches
-- **Compare documents** – **structural JSON diff** (key order ignored, semantic number equality, values reported as added / removed / changed / moved) plus a classic line-by-line text diff, between tabs or pasted text
+- **Compare documents** – **structural JSON diff** (key order ignored, semantic number equality, values reported as added / removed / changed / moved) plus a classic line-by-line text diff, between tabs or pasted text. Open it from **File → Compare documents…** or the command palette (`Ctrl/⌘ K`)
 - Text tools: escape/unescape JSON strings, Base64, URL encode/decode, stringify/parse
 - Import: JSON, JSON5, YAML, TOML, XML, CSV, TSV, query strings (auto-converted to JSON)
 - Export/convert to any of those formats

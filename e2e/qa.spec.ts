@@ -33,7 +33,7 @@ async function replaceDocument(page: Page, text: string): Promise<void> {
 test.describe('QA: tools, panels and data operations', () => {
   test('converter exports YAML and imports CSV as a new valid document', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('button', { name: 'File menu' }).click();
     await page.getByRole('menuitem', { name: /Convert/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Convert a document' });
     await expect(dialog).toBeVisible();
@@ -88,7 +88,7 @@ test.describe('QA: tools, panels and data operations', () => {
     await openApp(page);
     await newDocument(page);
     await replaceDocument(page, '{"normal":12.5,"price":10}');
-    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('button', { name: 'File menu' }).click();
     await page.getByRole('menuitem', { name: /Compare documents/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Compare documents' });
     await expect(dialog).toBeVisible();
@@ -162,7 +162,7 @@ test.describe('QA: tools, panels and data operations', () => {
 
   test('compare explains what to do when no second document is selected', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('button', { name: 'File menu' }).click();
     await page.getByRole('menuitem', { name: /Compare documents/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Compare documents' });
     await expect(dialog).toContainText('Choose a document to compare');
@@ -172,7 +172,7 @@ test.describe('QA: tools, panels and data operations', () => {
 
   test('share link embeds the document and opens it in a clean page', async ({ page, context }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('button', { name: 'File menu' }).click();
     await page.getByRole('menuitem', { name: /Share link/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Share this document' });
     const linkInput = dialog.locator('input');
@@ -187,10 +187,15 @@ test.describe('QA: tools, panels and data operations', () => {
     await page.keyboard.press('Escape');
   });
 
-  test('downloads the current document from the Save menu', async ({ page }) => {
+  test('downloads the current document from the File menu', async ({ page }) => {
     await openApp(page);
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('button', { name: 'File menu' }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toContainText(/Save & export/i);
+    await expect(menu).toContainText(/Share & copy/i);
+    await expect(menu).toContainText(/Convert & compare/i);
+    await expect(menu).toContainText('Compare documents…');
     await page.getByRole('menuitem', { name: /Download/ }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('welcome.json');
@@ -364,7 +369,7 @@ test.describe('QA: tools, panels and data operations', () => {
     await openApp(page);
     await replaceDocument(page, '{"welcome":"JSON Studio"}');
     await expect(page.getByText('Valid JSON')).toBeVisible();
-    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('button', { name: 'File menu' }).click();
     await page.getByRole('menuitem', { name: /Compare documents/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Compare documents' });
     await dialog.getByRole('tab', { name: 'Pasted text' }).click();
@@ -392,7 +397,7 @@ test.describe('QA: tools, panels and data operations', () => {
     await editor.click();
     await page.keyboard.insertText('{"a": }');
     await expect(page.locator('footer button.text-err')).toBeVisible();
-    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('button', { name: 'File menu' }).click();
     await page.getByRole('menuitem', { name: /Convert/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Convert a document' });
     await expect(dialog.getByRole('alert')).toContainText('must be valid JSON');
@@ -471,7 +476,7 @@ test.describe('QA: tools, panels and data operations', () => {
     }
     await page.keyboard.press('Escape');
 
-    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('button', { name: 'File menu' }).click();
     await page.getByRole('menuitem', { name: /Share link…/ }).click();
     dialog = page.getByRole('dialog', { name: 'Share this document' });
     await expect(dialog.locator('input')).not.toHaveValue('');
@@ -536,7 +541,7 @@ test.describe('QA: tools, panels and data operations', () => {
 
   test('XML converter turns @_ keys into attributes and back', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('button', { name: 'File menu' }).click();
     await page.getByRole('menuitem', { name: /Convert/ }).click();
     let dialog = page.getByRole('dialog', { name: 'Convert a document' });
     await dialog.getByRole('button', { name: /^Import$/ }).click();
@@ -547,7 +552,7 @@ test.describe('QA: tools, panels and data operations', () => {
     await expect(page.getByText('Valid JSON')).toBeVisible();
     await expect(page.locator('.cm-content')).toContainText('"@_id": 7');
 
-    await page.getByRole('button', { name: 'Save document' }).click();
+    await page.getByRole('button', { name: 'File menu' }).click();
     await page.getByRole('menuitem', { name: /Convert/ }).click();
     dialog = page.getByRole('dialog', { name: 'Convert a document' });
     await dialog.getByRole('button', { name: /^Export$/ }).click();
