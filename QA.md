@@ -4,7 +4,7 @@
 **Production URL:** https://jsonstudio.pages.dev/  
 **Repository:** https://github.com/buddhimaaushan/jsonstudio  
 **Build under test:** `main` with this QA cycle's fixes (production `vite build`)<br>
-**QA cycles:** 2026-12-15 (initial full QA); 2026-12-16 cycle 2 (regression, responsive, touch and functionality audit); 2026-12-16 cycle 3 (deep-dive edge-case, large-document, conversion and keyboard audit); 2026-12-17 follow-up (deep-nesting horizontal scrolling across Code, Tree, Form and Table); 2026-12-17 follow-up (File menu naming and grouping)<br>
+**QA cycles:** 2026-12-15 (initial full QA); 2026-12-16 cycle 2 (regression, responsive, touch and functionality audit); 2026-12-16 cycle 3 (deep-dive edge-case, large-document, conversion and keyboard audit); 2026-12-17 follow-up (deep-nesting horizontal scrolling across Code, Tree, Form and Table); 2026-12-17 follow-up (File menu naming and grouping); 2026-12-17 follow-up (Compare opens with automatic diff)<br>
 **Verdict:** **Pass for production.** No open P0/P1/P2 defects. Residual P3 / informational items are listed in section 11.
 
 ---
@@ -33,7 +33,7 @@ Out of scope: cryptographic review, formal penetration testing, physical iOS/And
 | Phase | Activity | Result |
 | --- | --- | --- |
 | 1. Static & dependencies | `npm run typecheck`, `npm run build`, `npm audit --omit=dev --audit-level=high` | Clean; 0 vulnerabilities |
-| 2. Automated regression | Unit tests, E2E on Chromium/Firefox/WebKit desktop + Pixel 7 (Chromium) and iPhone 13 (WebKit) mobile/touch profiles | **150/150 unit**, **130/130 Playwright** |
+| 2. Automated regression | Unit tests, E2E on Chromium/Firefox/WebKit desktop + Pixel 7 (Chromium) and iPhone 13 (WebKit) mobile/touch profiles | **150/150 unit**, **133/133 Playwright** |
 | 3. Live & privacy | Live asset/version check, network request log, response headers, share-link hash handling, local storage review, script-injection strings | First-party only; safe |
 | 4. Responsive visual audit | Geometry/overflow scan and screenshot review at 320×568, 360×740, 390×844, 640×800, 768×1024, 1024×768, 1280×800, 1440×900 (light/dark; every view, panels, dialogs, menus) | Layout defects found and fixed (QA-14–QA-19, QA-26–QA-30) |
 | 5. Functional deep-dive | Scripted/exploratory flows for tabs, views, tools, search, queries, schema, compare, converters, open (file/URL/paste/samples), analyzer, share, clipboard, settings, close/reload | Pass |
@@ -42,7 +42,8 @@ Out of scope: cryptographic review, formal penetration testing, physical iOS/And
 | 8. Cycle 3 deep-dive | Tree/Form/Table edge operations, multi-select/copy/paste/sort, deep nesting, XML/CSV/TOML/YAML/JSON5/TSV/query-string round-trips, huge (>32 MB) document fallback, background duplicate scan, drag/drop, share preview/raw links, all keyboard shortcuts, command-palette focus trap, 320px/landscape/mobile panels | 6 new defects fixed; all checks pass |
 | 9. Deep-nesting UX follow-up (2026-12-17) | Horizontal scrolling with real indentation across Code, Tree, Form and Table; deep Code auto-unwraps, Tree focus auto-reveals rows horizontally, Table breadcrumb trail scrolls; geometry/screenshot checks across views | QA-39 fixed; deep regression tests added in all desktop engines |
 | 10. File menu follow-up (2026-12-17) | Renamed the primary **Save** menu button to **File** (it holds download, save-to-disk, copy, share, convert and compare) and grouped its items under Save & export / Share & copy / Convert & compare; command-palette category renamed to File; checked at 320–1440px | QA-40 fixed; existing regression assertions extended, no change in test count |
-| 11. Fix & regression | Every defect fixed, regression tests added, docs updated, CI + Cloudflare deployment verified | Complete |
+| 11. Compare auto-run follow-up (2026-12-17) | Opening **File → Compare documents…** with two open documents now computes and shows the structural diff immediately from the active/other pair, with no need to click **JSON structure** or any other control; each open remounts clean state and the debounce applies only to live edits | QA-41 fixed; desktop regression test added (3 engines) |
+| 12. Fix & regression | Every defect fixed, regression tests added, docs updated, CI + Cloudflare deployment verified | Complete |
 
 ### Test environments
 
@@ -58,15 +59,15 @@ Out of scope: cryptographic review, formal penetration testing, physical iOS/And
 | --- | --- |
 | TypeScript | Clean (`tsc --noEmit`) |
 | Unit tests | **150/150 passing** (10 files) |
-| Playwright desktop | **40 tests × 3 engines = 120/120**: app 8 + QA 32 per engine |
+| Playwright desktop | **41 tests × 3 engines = 123/123**: app 8 + QA 33 per engine |
 | Playwright mobile/touch | **5 tests × 2 profiles = 10/10** (Pixel 7 / iPhone 13) |
-| **Total Playwright** | **130/130 passing** |
+| **Total Playwright** | **133/133 passing** |
 | Production build | Pass |
 | Dependency audit | `npm audit --omit=dev`: 0 vulnerabilities |
 | GitHub Actions CI | Green on `main` after each push (typecheck, unit, build, all 5 Playwright projects) |
 | Cloudflare Pages | Git-connected project `jsonstudio`, auto-deploy from `main`, live at `jsonstudio.pages.dev` |
 
-E2E coverage includes: welcome views and split view, unified undo across views, persisted undo after reload, labelled Minify undo, lossless numbers, analyzer duplicates/report/open-in-editor/URL analysis, schema draft-2020-12, full converters including XML attribute round-trips, paste/file/URL/YAML-URL open, share links, downloads, invalid/empty docs, query engines, tree search/filter/replace, table edit/sort/apply/undo/scan-all, form editing/array/deep-nesting operations, deep horizontal scrolling in Code/Tree/Form and Table breadcrumbs, close confirmation/close all, session persistence, keyboard tabs, command-palette focus trap, global format/minify/search shortcuts, 320px dialogs, and the regression tests listed in section 10.
+E2E coverage includes: welcome views and split view, unified undo across views, persisted undo after reload, labelled Minify undo, lossless numbers, analyzer duplicates/report/open-in-editor/URL analysis, schema draft-2020-12, full converters including XML attribute round-trips, paste/file/URL/YAML-URL open, share links, downloads, invalid/empty docs, query engines, tree search/filter/replace, table edit/sort/apply/undo/scan-all, form editing/array/deep-nesting operations, deep horizontal scrolling in Code/Tree/Form and Table breadcrumbs, automatic compare results on open and reopen, close confirmation/close all, session persistence, keyboard tabs, command-palette focus trap, global format/minify/search shortcuts, 320px dialogs, and the regression tests listed in section 10.
 
 ---
 
@@ -139,6 +140,7 @@ Reviewed at 320×568, 360×740, 390×844, 640×800, 768×1024, 1024×768, 1280×
 - **Command palette (QA-36):** keyboard focus is trapped inside the palette, Escape works from result buttons as well as the input, and focus returns to the trigger on close.
 - **Deep-nesting horizontal scrolling in every view (QA-39):** Code view auto-disables wrapping for deeply nested (or huge) documents so lines scroll horizontally with indentation intact; Tree rows widen at depth so key/value/actions stay readable and horizontal scroll automatically follows keyboard/reveal focus; Form keeps true indentation with a widening card and horizontal pane scroll; Table drill-down breadcrumbs scroll horizontally and keep the newest segment visible. Normal documents keep their existing wrap/width behaviour.
 - **File menu naming and grouping (QA-40):** the primary dropdown in the header was labelled **Save** even though it also holds copy, share, convert and compare. It is now labelled **File** with a `FileJson` icon and chevron (visible name at ≥768px, icon-only on phones with accessible name “File menu”) and its items are grouped as **Save & export** (Download, Save to disk…), **Share & copy** (Copy to clipboard, Copy share link, Share link…) and **Convert & compare** (Convert / import…, Compare documents…). The command palette groups these commands under **File** too.
+- **Compare auto-run on open (QA-41):** opening **File → Compare documents…** with two open documents now shows the structural diff immediately for the active document and the first other open document; no click on the **JSON structure / Text lines** selector (or any other control) is required. The dialog body is freshly mounted on each open, the first diff runs without the 220 ms paste debounce, and a spinner is shown while it resolves, so previous-session state can never leave the result area blank. Text mode and live paste edits still debounce to avoid recomputing on every keystroke.
 
 ---
 
@@ -303,6 +305,12 @@ Physical iOS/Android hardware was not available. Mobile coverage uses Playwright
 | --- | --- | --- | --- | --- |
 | QA-40 | Low | Header / naming | The primary header dropdown was labelled **Save**, but it contains Download, Save to disk, Copy, Share link, Convert/import and Compare documents. Users looking for Compare could not find it, and the label did not describe the menu's scope. | Renamed to **File** with a file icon and chevron on desktop (icon-only on phones with `aria-label="File menu"`); grouped items under **Save & export**, **Share & copy** and **Convert & compare**; command palette category renamed to **File**. Regression assertions check the trigger name and section labels in the download test and use the new name across desktop/mobile tests. |
 
+### Compare auto-run follow-up (2026-12-17) — fixed
+
+| ID | Severity | Area | Finding | Resolution |
+| --- | --- | --- | --- | --- |
+| QA-41 | Medium | Compare dialog / UX | Clicking **Compare documents…** could open the dialog with the result area empty until the user clicked the **JSON structure** mode button (state persisted from the previous open and the initial diff ran through a state-sync + 220 ms debounce path). | Compare now mounts a fresh body on every open initialized from the active document and the first other open document, runs the first structural diff immediately (no debounce; spinner shown while resolving) and keeps the debounce only for live edits (typing pasted JSON, toggles). Mode resets to **JSON structure** on every open. Regression test opens Compare with two tabs and asserts the diff/badges appear without clicking any mode button, then switches to Text lines, reopens and checks fresh automatic results in Chromium, Firefox and WebKit. |
+
 No open P0, P1 or P2 defects.
 
 ---
@@ -328,12 +336,13 @@ No open P0, P1 or P2 defects.
 
 - [x] Typecheck clean and production build succeeds.
 - [x] **150/150 unit tests** pass.
-- [x] **130/130 Playwright tests** pass across Chromium, Firefox, WebKit and two mobile/touch device profiles (desktop 40 × 3 = 120; mobile 5 × 2 = 10).
+- [x] **133/133 Playwright tests** pass across Chromium, Firefox, WebKit and two mobile/touch device profiles (desktop 41 × 3 = 123; mobile 5 × 2 = 10).
 - [x] All audited surfaces score 100 for Lighthouse Accessibility, Best Practices and SEO; keyboard/touch checks pass.
 - [x] No open P0/P1/P2 defects; all QA cycle 2 findings fixed with regression coverage where practical.
 - [x] Responsive audit passes at 320–1440px; dialog actions/tabs stay on-screen at 320px; header exposes tools at all widths via toolbar or More tools.
 - [x] Deeply nested documents preserve real indentation and use horizontal scrolling in Code, Tree, Form and Table (Code/Tree/Form/Table regression tests pass in Chromium, Firefox and WebKit).
 - [x] The File menu trigger and grouped sections are verified in desktop and mobile E2E (QA-40).
+- [x] Compare shows the structural diff automatically on open (and on reopen) without clicking a mode button (QA-41, Chromium/Firefox/WebKit).
 - [x] Privacy/security review passes: first-party-only network, local storage, safe hash links, XSS text handling, 0 vulnerable production dependencies.
 - [x] Performance meets interactive expectations on generated 6.9 MB and 17 MB samples, a 38 MB document fallback path and a 20.2 MB analyzer file.
 - [x] Git-connected Cloudflare Pages deployment live and automatic from `main`.
@@ -349,7 +358,7 @@ npm ci
 npm run typecheck
 npm test                 # Vitest: 150 tests
 npx playwright install chromium firefox webkit
-npm run test:e2e         # Playwright: 130 tests across 5 projects (builds + previews production bundle)
+npm run test:e2e         # Playwright: 133 tests across 5 projects (builds + previews production bundle)
 npm run build
 npm run preview          # serve production build for manual/Lighthouse checks
 npm audit --omit=dev --audit-level=high
@@ -361,7 +370,7 @@ Manual Lighthouse checklist: Code/Tree/Form/Table views; open/close Query, Schem
 
 ## 14. Evidence summary
 
-- E2E: `e2e/app.spec.ts` (8), `e2e/qa.spec.ts` (32), `e2e/mobile.spec.ts` (5) — **130/130** passing across the projects listed in `playwright.config.ts`.
+- E2E: `e2e/app.spec.ts` (8), `e2e/qa.spec.ts` (33), `e2e/mobile.spec.ts` (5) — **133/133** passing across the projects listed in `playwright.config.ts`.
 - Live deployed URL: https://jsonstudio.pages.dev/; source: https://github.com/buddhimaaushan/jsonstudio.
 - CI: GitHub Actions workflow `.github/workflows/ci.yml` (typecheck, unit, build, all Playwright projects) green on `main` after QA fixes.
 - Deployment: Cloudflare Pages project `jsonstudio` connected to `main`; `_headers` and asset caching verified live.

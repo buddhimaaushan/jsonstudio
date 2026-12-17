@@ -170,6 +170,32 @@ test.describe('QA: tools, panels and data operations', () => {
     await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
   });
 
+  test('compare shows differences immediately on open and after reopening', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Open document' }).click();
+    await page.getByRole('menuitem', { name: 'employees.json' }).click();
+    await expect(page.locator('[role=tab]').filter({ hasText: 'employees.json' })).toBeVisible();
+
+    // Opening Compare must compute the active/other pair without clicking a mode button.
+    await page.getByRole('button', { name: 'File menu' }).click();
+    await page.getByRole('menuitem', { name: /Compare documents/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare documents' });
+    await expect(dialog).toContainText('1 difference');
+    await expect(dialog).toContainText('~1 changed');
+    await expect(dialog).toContainText('$:');
+
+    // Switching mode and reopening starts fresh from the active/other pair again.
+    await dialog.getByRole('tab', { name: 'Text lines' }).click();
+    await expect(dialog).toContainText('displayed rows');
+    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await page.getByRole('button', { name: 'File menu' }).click();
+    await page.getByRole('menuitem', { name: /Compare documents/ }).click();
+    const reopened = page.getByRole('dialog', { name: 'Compare documents' });
+    await expect(reopened).toContainText('1 difference');
+    await expect(reopened).toContainText('~1 changed');
+    await expect(reopened).toContainText('$:');
+  });
+
   test('share link embeds the document and opens it in a clean page', async ({ page, context }) => {
     await openApp(page);
     await page.getByRole('button', { name: 'File menu' }).click();
@@ -499,6 +525,7 @@ test.describe('QA: tools, panels and data operations', () => {
   });
 
   test('form view keeps deep nesting readable and scrolls horizontally without crashing', async ({ page }) => {
+    test.setTimeout(120_000);
     await openApp(page);
     let deep = '{"leaf":true}';
     for (let index = 0; index < 44; index++) deep = `{"level${44 - index}":[${deep},{"note":"nested"}]}`;

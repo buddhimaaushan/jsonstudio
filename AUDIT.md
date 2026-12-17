@@ -236,7 +236,17 @@ The primary header dropdown was labelled **Save** although it contains Download,
 - Renamed the trigger to **File** with a `FileJson` icon and a chevron on desktop (visible name at ≥768px; icon-only on phones with `aria-label="File menu"`).
 - Grouped the menu under **Save & export** (Download, Save to disk…), **Share & copy** (Copy to clipboard, Copy share link, Share link…) and **Convert & compare** (Convert / import…, Compare documents…).
 - Renamed the command-palette category for `save.*` commands from “Save & share” to **File**.
-- Updated desktop/mobile E2E selectors and extended the download test to assert the trigger name and section labels; all previous counts remain (150 unit, 130 Playwright).
+- Updated desktop/mobile E2E selectors and extended the download test to assert the trigger name and section labels (150 unit, 130 Playwright at that point).
+
+## Compare automatic-diff follow-up (QA-41, 2026-12-17)
+
+Opening **File → Compare documents…** did not reliably show the diff until the **JSON structure** mode button was clicked: the dialog persisted state between opens and the initial run depended on a reset effect plus a 220 ms debounce.
+
+- `CompareDialog` now mounts its body only while open, initializing the active document, first other open document and **JSON structure** mode directly from the store, so every open starts fresh with no stale state.
+- The first comparison runs immediately on mount (no debounce) with a spinner shown while it resolves; the 220 ms debounce is kept only for live edits (typing pasted JSON, toggles).
+- Regression test opens Compare with two tabs and asserts `1 difference`, `~1 changed` and the `$:` row appear without clicking any mode button, then switches to Text lines, closes and reopens to verify automatic fresh results in Chromium, Firefox and WebKit.
+
+Evidence after this follow-up: **150/150 unit tests**, **133/133 Playwright tests** (desktop 41 × Chromium/Firefox/WebKit = 123; mobile 5 × Pixel 7/iPhone 13 = 10), clean typecheck/build.
 
 ## Open findings & limitations
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, Columns2, Loader2, X } from 'lucide-react';
 import { useAppStore } from '../../store/app';
 import { Modal } from '../ui/Modal';
@@ -81,44 +81,35 @@ function DiffList({ rows }: { rows: DiffRow[] }) {
 
 export function CompareDialog() {
   const open = useAppStore((state) => state.dialog === 'compare');
+  // Mount a fresh body only while open so every open starts from the active
+  // document pair and computes the diff immediately (no stale/previous state).
+  return open ? <CompareDialogBody /> : null;
+}
+
+function CompareDialogBody() {
   const setDialog = useAppStore((state) => state.setDialog);
   const docs = useAppStore((state) => state.docs);
   const activeId = useAppStore((state) => state.activeId);
-  const [leftId, setLeftId] = useState(activeId ?? '');
+  const [leftId, setLeftId] = useState(() => activeId ?? '');
   const [rightMode, setRightMode] = useState<'document' | 'text'>('document');
-  const [rightId, setRightId] = useState('');
+  const [rightId, setRightId] = useState(() => docs.find((doc) => doc.id !== activeId)?.id ?? '');
   const [rightText, setRightText] = useState('');
   const [mode, setMode] = useState<CompareMode>('structure');
   const [ignoreWhitespace, setIgnoreWhitespace] = useState(false);
   const [ignoreCase, setIgnoreCase] = useState(false);
   const [parts, setParts] = useState<Part[] | null>(null);
   const [structResult, setStructResult] = useState<StructDiffResult | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tooLarge, setTooLarge] = useState(false);
   const [parseError, setParseError] = useState(false);
+  const firstRun = useRef(true);
 
   useEffect(() => {
-    if (!open) return;
-    const active = useAppStore.getState().activeId;
-    setLeftId(active ?? '');
-    const other = docs.find((doc) => doc.id !== active);
-    setRightId(other?.id ?? '');
-    setRightMode('document');
-    setMode('structure');
-    setParts(null);
-    setStructResult(null);
-    setError(null);
-    setParseError(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
     let cancelled = false;
     setBusy(true);
     setTooLarge(false);
-    const timer = setTimeout(async () => {
+    const run = async () => {
       try {
         const leftDoc = docs.find((doc) => doc.id === leftId);
         const rightDoc = docs.find((doc) => doc.id === rightId);
@@ -196,12 +187,20 @@ export function CompareDialog() {
       } finally {
         if (!cancelled) setBusy(false);
       }
-    }, 220);
+    };
+    // Run immediately on open; debounce only live edits (e.g. typing pasted JSON).
+    let timer: number | undefined;
+    if (firstRun.current) {
+      firstRun.current = false;
+      void run();
+    } else {
+      timer = window.setTimeout(() => void run(), 220);
+    }
     return () => {
       cancelled = true;
-      clearTimeout(timer);
+      if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [open, mode, leftId, rightId, rightMode, rightText, ignoreWhitespace, ignoreCase, docs]);
+  }, [mode, leftId, rightId, rightMode, rightText, ignoreWhitespace, ignoreCase, docs]);
 
   const lineRows = useMemo(() => (parts ? buildRows(parts).slice(0, MAX_ROWS) : []), [parts]);
   const structRows = useMemo<DiffRow[]>(
@@ -234,7 +233,7 @@ export function CompareDialog() {
 
   return (
     <Modal
-      open={open}
+      open
       onOpenChange={(value) => !value && close()}
       title="Compare documents"
       description="Compare JSON structurally (key order ignored; added, removed, changed and moved values) or line by line. Everything is computed locally."
